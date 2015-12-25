@@ -13,7 +13,7 @@ When I was learning Ruby, what documentation I found on the Internet included:
 - Technical guides to the internals of Ruby for the purposes of hacking Ruby itself, or writing C extensions
 - The RubySpec Rspec test suite which tests the correctness of Ruby language implementation doubles as language reference quasi-documentation - personally I prefer language documentation in words, not code, so learning from this was not effective for me
 
-I think that there is some philosophy in Ruby that you you're not supposed to master it all at once, you get by with what you know and gradually add to your knowledge bit by bit. However, I am sort of pedantic and hate to use a language I half-understand - this document is intended to provide the missing link, a clear and fairly comprehensive reference documentation for the Ruby language (as distinct from the API).
+I think that there is some philosophy in Ruby that you're not supposed to master it all at once, you get by with what you know and gradually add to your knowledge bit by bit. However, I am sort of pedantic and hate to use a language I half-understand - this document is intended to provide the missing link, a clear and fairly comprehensive reference documentation for the Ruby language (as distinct from the API).
 
 # Is this document for you?
 Here's a quick outline of what this is all about.
