@@ -183,8 +183,12 @@ Expanded (double-quote style) string interpretation:
  - Note that control and meta can be used together, but only one of each e.g. `\C-\M-J`
  - `\<newline>` - if a backslash precedes a newline, both the backslash and newline are ignored
  - Anything else - the backslash is removed and the character is reported unchanged
-- Code can be "interpolated" in the string with the following structures:
- - TODO
+- Code can be "interpolated" in the string with the following structures, whose value will be converted to string if necessary and inserted in the string:
+ - `#$...`  - any global variable name
+ - `#@...`  - any instance variable name
+ - `#@@...` - any class variable name
+ - `#{...}` - any Ruby code
+ - Note that the parser will stop parsing of the string when it detects a valid global/instance/class variable reference or `#{`, and regular Ruby parsing will take over for the interpolated component until the full variable name has been read, or a valid sequence of Ruby code has been read followed by `}` - in this way interpolated components are parsed independently of the string. This means, for example, that characters with special meaning in the string such as `\` and terminators don't have special meaning in the interpolated components (and don't need to be escaped).
 
 ### Backquote literals
 
