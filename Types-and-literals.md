@@ -87,7 +87,7 @@ A symbol can be thought of as an immutable string which is stored internally as 
 
 They are useful in situations where you would like to reference something by a string, but with the performance of using a number - they are similar in this way to the "enum" type in other languages, although with Ruby's typical thin type safety.
 
-There are 2 forms of symbol literal, although both create the same Symbol type.
+There are 3 forms of symbol literal, although all create the same Symbol type.
 
 ### Identifier symbol literal
 
@@ -116,6 +116,11 @@ The symbol name is resolved to an index at compile time, unless the string has i
     :"hello"                 => :hello
     :'hello hello'           => :"hello hello"
     :"hello #{'wo' + 'rld'}" => :"hello world"
+
+### %... symbol literal
+This form follows the same rules as a %q... string literal, but it's result is made a symbol.
+
+    `%s(hello (world)) => :"hello (world)"
 
 # Reference types
 Reference types have a unique ID - two separately created instances of them are distinct even if they have the same value.
