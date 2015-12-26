@@ -107,7 +107,7 @@ The symbol name is resolved to an index at compile time.
 
 ### String symbol literal
 
-This form can be used for symbol literals on any string, and is processed according to the same rules as string literals.
+This form can be used for symbol literals on any string. The string is delimited by single- or double-quotes, and is processed according to the same rules as for such string literals.
 
 The symbol name is resolved to an index at compile time, unless the string has interpolated components, in which case it's resolved at runtime.
 
@@ -132,7 +132,65 @@ Floating point and scientific notation literals of the usual format are represen
 If an integer literal would overflow a Fixnum, it becomes a Bignum instead. Bignums are signed integers of unlimited size.
 
 ## String
+Strings can be created by a few different kinds of literal.
+
+### String literals
+Single- and double-quoted string literals:
+
+    'hello \'world\''      => hello 'world'
+    "hello #{"\"world\""}" => hello "world"
+
+Strings may contain any character (including newlines).
+
+Double-quoted string literals are "expanded" (see interpretation rules below).
+
+### Alternative string literals
+If you prefer to delimit your strings with something other than single- or double-quotes.
+
+    %q|hello world|  # hello world   - type "q"          - single-quote style string
+    %Q;hello world;  # hello world   - type "Q"          - double-quote style string
+    %<hello <world>> # hello <world> - no type specified - double-quote style string
+
+### Interpretation rules for %... literals
+- You can choose any ASCII, non-alphanumeric character to delimit the string. Even spaces, tabs, newlines and other wackies.
+- If the opening delimiter is one of `([{<`, then the closing delimiter must be its respective `)]}>`. When these delimiters are used, the string can contain "nested" opening/closing delimiter pairs which Ruby will recognise as part of the string.
+
+### Interpretation rules for string literals
+
+Simple (single-quote style) string interpretation:
+- You can `\`-escape:
+ - a delimiting character (e.g. `'`, `"` or either opening or closing delimiter in the case of %... literals)
+ - a `\`
+
+Expanded (double-quote style) string interpretation:
+- The following `\`-escape codes are recognized:
+ - `\u00A0` - a 4-digit hexadecimal unicode character code
+ - `\u{A0 A0 A0}` - a sequence of 1- to 6-digit hexadecimal unicode character codes separated by a single space or tab
+ - `\n` - a newline
+ - `\t` - a tab
+ - `\r` - a carriage return
+ - `\f` - a form feed
+ - `\v` - a vertical tab
+ - `\a` - an alert (bell)
+ - `\e` - an escape
+ - `\b` - a backspace
+ - `\s` - a space
+ - `\\` - a backslash
+ - `\040` - a 1- to 3-digit octal byte
+ - `\xA0` - a 1- to 2-digit hexadecimal byte
+ - `\C-J` or `\cJ` - control - the next character following `\C-` or `\c-` will be converted to a control character by having bits 6 and 7 cleared, unless it's `?`, in which case it will become code 127. It can be any ASCII character or any escape sequence except unicode sequences and \<newline>
+ - `\M-J` - meta - the next character following `\M-` will have its bit 8 set. It can be any ASCII character or any escape sequence except unicode sequences and \<newline>
+ - Note that control and meta can be used together, but only one of each e.g. `\C-\M-J`
+ - `\<newline>` - if a backslash precedes a newline, both the backslash and newline are ignored
+ - Anything else - the backslash is removed and the character is reported unchanged
+- Code can be "interpolated" in the string with the following structures:
+ - TODO
+
+### Backquote literals
+
 TODO
+
+### Word literals
 
 ## Array
 TODO
@@ -141,10 +199,4 @@ TODO
 TODO
 
 ## Regexp/Match
-TODO
-
-## Class
-TODO
-
-## Module
 TODO
