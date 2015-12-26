@@ -118,7 +118,7 @@ The symbol name is resolved to an index at compile time, unless the string has i
     :"hello #{'wo' + 'rld'}" => :"hello world"
 
 ### %... symbol literal
-This form follows the same rules as a %q... string literal, but it's result is made a symbol.
+This form follows the same rules as a %q... string literal (i.e. single-quote style), but its result is made a symbol.
 
     `%s(hello (world)) => :"hello (world)"
 
