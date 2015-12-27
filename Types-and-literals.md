@@ -156,6 +156,12 @@ If you prefer to delimit your strings with something other than single- or doubl
     %Q;hello world;  # hello world   - type "Q"          - double-quote style string
     %<hello <world>> # hello <world> - no type specified - double-quote style string
 
+### Consecutive string literals
+
+String literals appearing consecutively are concatenated together. They can be single-quote, double-quote or %... style, however only the first of the consecutive literals may be %... style.
+
+    %|hello| ' ' "world" => hello world
+
 ### Interpretation rules for %... literals
 - You can choose any ASCII, non-alphanumeric character to delimit the string. Even spaces, tabs, newlines and other wackies.
 - If the opening delimiter is one of `([{<`, then the closing delimiter must be its respective `)]}>`. When these delimiters are used, the string can contain "nested" opening/closing delimiter pairs which Ruby will recognise as part of the string.
@@ -183,8 +189,8 @@ Expanded (double-quote style) string interpretation:
  - `\\` - a backslash
  - `\040` - a 1- to 3-digit octal byte
  - `\xA0` - a 1- to 2-digit hexadecimal byte
- - `\C-J` or `\cJ` - control - the next character following `\C-` or `\c-` will be converted to a control character by having bits 6 and 7 cleared, unless it's `?`, in which case it will become code 127. It can be any ASCII character or any escape sequence except unicode sequences and \<newline>
- - `\M-J` - meta - the next character following `\M-` will have its bit 8 set. It can be any ASCII character or any escape sequence except unicode sequences and \<newline>
+ - `\C-J` or `\cJ` - control - the next character following `\C-` or `\c-` will be converted to a control character by having bits 6 and 7 cleared, unless it's `?`, in which case it will become code 127. It can be any ASCII character or any escape sequence except unicode sequences, but `\<newline>` is read as a newline character
+ - `\M-J` - meta - the next character following `\M-` will have its bit 8 set. It can be any ASCII character or any escape sequence except unicode sequences, but `\<newline>` is read as a newline character
  - Note that control and meta can be used together, but only one of each e.g. `\C-\M-J`
  - `\<newline>` - if a backslash precedes a newline, both the backslash and newline are ignored
  - Anything else - the backslash is removed and the character is reported unchanged
@@ -194,6 +200,19 @@ Expanded (double-quote style) string interpretation:
  - `#@@...` - any class variable name
  - `#{...}` - any Ruby code
  - Note that the parser will stop parsing of the string when it detects a valid global/instance/class variable reference or `#{`, and regular Ruby parsing will take over for the interpolated component until the full variable name has been read, or a valid sequence of Ruby code has been read followed by `}` - in this way interpolated components are parsed independently of the string. This means, for example, that characters with special meaning in the string such as `\` and terminators don't have special meaning in the interpolated components (and don't need to be escaped).
+
+### Character literals
+In Ruby a character literal is just another type of string literal which may only have 1 character. Its form is `?<literal>` with \<literal\> being one of the following:
+- Any non-ASCII character, as long as it's not whitespace (in the source encoding)
+- Any ASCII character except for letters, digits, whitespace and `_`
+- A `\`-escaped sequence as per the rules for expanded strings, with the following exceptions:
+ - In the `?\u{...}` form only one unicode character code may be present
+ - `?\<newline>` is a newline character literal
+
+Examples:
+
+    ?%    => "%"
+    ?\x41 => "A"
 
 ### Backquote literals
 
