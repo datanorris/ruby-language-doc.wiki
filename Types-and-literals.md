@@ -255,7 +255,17 @@ Note also that this default behaviour of backquote literals apparently has other
 
 ## Array
 
-TODO
+Arrays can be created by `[...]` array literals. The array literal's contents are similar to a method call's arguments, and can contain:
+- An optional comma-separated list of optionally splatted arguments, followed by
+- An optional comma-separated list of hash associations (these will be combined into a Hash which is added to the end of the array)
+- An optional trailing comma
+
+Examples:
+
+    ['a', 'b', 'c']                           => ["a", "b", "c"]
+    ['a', 'b', 3.times.collect { "Hello" }]   => ["a", "b", ["Hello", "Hello", "Hello"]]
+    ['a', 'b', * 3.times.collect { "Hello" }] => ["a", "b", "Hello", "Hello", "Hello"]
+    ['a', 'b', c: 'd', 'e' => 'f', ]          => ["a", "b", {:c=>"d", "e"=>"f"}]
 
 ### Word literals
 
