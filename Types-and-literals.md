@@ -257,11 +257,12 @@ Note also that this default behaviour of backquote literals apparently has other
 
 Arrays can be created by `[...]` array literals. The array literal's contents are similar to a method call's arguments, and can contain:
 - An optional comma-separated list of optionally splatted arguments, followed by
-- An optional comma-separated list of hash associations (these will be combined into a Hash which is added to the end of the array)
+- An optional comma-separated list of hash associations as per hash literals (these will be combined into a Hash which is added to the end of the array), followed by
 - An optional trailing comma
 
 Examples:
 
+    []                                        => []
     ['a', 'b', 'c']                           => ["a", "b", "c"]
     ['a', 'b', 3.times.collect { "Hello" }]   => ["a", "b", ["Hello", "Hello", "Hello"]]
     ['a', 'b', * 3.times.collect { "Hello" }] => ["a", "b", "Hello", "Hello", "Hello"]
@@ -272,7 +273,24 @@ Examples:
 TODO
 
 ## Hash
-TODO
+Hashes (i.e. hash tables/associative arrays) can be created by `{...}` hash literals. The hash literal's contents are:
+- An optional comma-separated list of hash associations, followed by
+- An optional trailing comma
+
+A hash association can have the 2 forms below:
+- `a => b` - both `a` and `b` are ruby expressions, `a` is the key for `b`
+- `a: b` - `b` is a ruby expression, `a` is a "label" and may be any valid constant or local variable name, optionally followed by `?` or `!`. The Symbol for `a` is they key for `b`.
+
+Examples:
+
+    {}              => {}
+    {30 => 'hello'} => {30=>"hello"}
+    {'hello' => 30} => {"hello"=>30}
+    {:hello => 30}  => {:hello=>30}
+    {hello: 30}     => {:hello=>30}
+    {hello?: 30}    => {:hello?=>30}
+    {HELLO: 30,}    => {:HELLO=>30}
+    {HELLO!: 30}    => {:"HELLO!"=>30}
 
 ## Regexp/Match
 TODO
