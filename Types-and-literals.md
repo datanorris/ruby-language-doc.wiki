@@ -215,12 +215,50 @@ Examples:
     ?\x41 => "A"
 
 ### Backquote literals
+Backquote literals are a string literal whose value is processed in some way and the result returned - typically, the backquote literal is an OS shell command which is executed and it's output on the STDOUT stream is collected into a string and returned as the value of the backquote.
+
+    `ruby --version` => ruby 1.9.3p545 (2014-02-24) [i386-mingw32]
+
+Specifically, a backquote literal is processed according to expanded string literal rules, and the literal's value then becomes the value of ```self.`(<string>)``` as called on the processed string. The backquote literal behaviour can therefore be changed by overriding the ``` ` ``` method for whatever object is currently `self`.
+
+The default behaviour for backquote literals (as implemented by ```Kernel.` ```) is effectively to execute the following:
+
+    pipe = IO.popen <backquoted string>, :internal_encoding => nil
+    if pipe == nil
+        ''
+    else
+        result = pipe.read
+        pipe.close
+        result
+    end
+
+In this way it executes the backquoted string as a shell command and returns its result.
+
+The `pipe == nil` condition is there to support the forking feature of `IO.popen`. If the backquote literal is ``` `-` ```, instead of calling a shell command it will fork the current process. It will return an empty string to the child process immediately, and when the child process completes, it will return the outputted value of the child process to the parent process (which may also be an empty string if the child did not output).
+
+    puts "Parent PID: #$$"
+    v = `-`
+    if v == ""
+      puts "Child PID: #$$"
+    else
+      puts "Child data begin"
+      puts v
+      puts "Child data end"
+    end
+    =>
+    Parent PID: 59292
+    Child data begin
+    Child PID: 29916
+    Child data end
+
+Note also that this default behaviour of backquote literals apparently has other side effects e.g. setting the value of $?.
+
+## Array
 
 TODO
 
 ### Word literals
 
-## Array
 TODO
 
 ## Hash
