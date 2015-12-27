@@ -120,7 +120,7 @@ The symbol name is resolved to an index at compile time, unless the string has i
 ### %... symbol literal
 This form follows the same rules as a %q... string literal (i.e. single-quote style), but its result is made a symbol.
 
-    `%s(hello (world)) => :"hello (world)"
+    %s(hello (world)) => :"hello (world)"
 
 # Reference types
 Reference types have a unique ID - two separately created instances of them are distinct even if they have the same value.
@@ -252,6 +252,11 @@ The `pipe == nil` condition is there to support the forking feature of `IO.popen
     Child data end
 
 Note also that this default behaviour of backquote literals apparently has other side effects e.g. setting the value of $?.
+
+### %... backquote literal
+This form follows the same rules as a %Q... string literal (i.e. double-quote style), but its result is processed as per a backquote literal.
+
+    %x|ruby --version| => "ruby 1.9.3p545 (2014-02-24) [i386-mingw32]\n"
 
 ## Array
 
