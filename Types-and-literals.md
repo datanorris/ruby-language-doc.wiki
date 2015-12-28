@@ -203,8 +203,9 @@ Expanded (double-quote style) string interpretation:
 
 ### Character literals
 In Ruby a character literal is just another type of string literal which may only have 1 character. Its form is `?<literal>` with \<literal\> being one of the following:
-- Any non-ASCII character, as long as it's not whitespace (in the source encoding)
-- Any ASCII character except for letters, digits, whitespace and `_`
+- Any non-escaped character, except for
+ - whitespace (as defined in the source encoding)
+ - an ASCII alphanumeric or `_` character if it's immediately followed by an alphanumeric, `_` or non-ASCII character
 - A `\`-escaped sequence as per the rules for expanded strings, with the following exceptions:
  - In the `?\u{...}` form only one unicode character code may be present
  - `?\<newline>` is a newline character literal
@@ -304,5 +305,56 @@ Examples:
     {HELLO: 30,}    => {:HELLO=>30}
     {HELLO!: 30}    => {:"HELLO!"=>30}
 
-## Regexp/Match
-TODO
+## Regexp
+A regular expression literal creates a Regexp object.
+
+    /<pattern>/<options>
+    %r(<pattern>)<options>
+
+A regular expression literal is processed similar to double-quoted strings:
+- Interpolation is processed as per double-quoted strings
+- Processing of `\` escape sequences is delegated to Regexp code (except for `\<newline>` and `\<nonascii>`) and is handled slightly differently. For example, regular expressions have additional escape sequence rules such as `\p...` and some rules are context dependent, such as a `\1` which can be a backreference or (in a character class) an octal value.
+
+A note on character encodings - as with String objects, Regexp objects have an associated encoding. By default, regular expression literals will try to assign themselves the US-ASCII encoding, which means they can only match ASCII characters, but then they operate in "ascii-compatible mode" and are able to match against strings in any ascii-compatible encoding. If they are unable to become US-ASCII, and are forced into an encoding other than ASCII-8BIT, then they will be in "fixed encoding mode" and will only be able to match Strings of the same encoding. The following scenarios can force a regular expression literal out of the US-ASCII encoding:
+- Non-ascii characters in the literal - forces the Regexp to the source file's encoding
+- \u... unicode escapes - forces the Regexp to UTF-8
+- Encoding override options (see below) - forces the Regexp to the encoding specified
+- Hex escapes, octal escapes, or `\p...` escapes - forces the Regexp to either the source file's encoding or, if encoding is overridden by an option, to the override encoding
+
+TODO: check these rules
+
+An error is raised if a regular expression is forced to 2 different encodings by the rules above.
+
+Options may be some combination (concatenated as is) of the following characters:
+- `o` - "once" - any interpolated components are only evaluated once, the first time the regular expression literal is encountered at runtime, and the resulting Regexp object saved and reused subsequently
+- 'i' - "ignore case" - case-insensitive matching
+- 'x' - "extend" - ignore whitespace and comments in the pattern, see Regexp documentation
+- 'm' - "multiline mode" - treat a newline as a character matched by `.`
+- 'n' - "encoding: none" - force ASCII-8BIT encoding, which is the same as having no encoding and matching on bytes. This is not a fixed-encoding regular expression - it will match on any string by bytes.
+- 'e' - "encoding: EUC-JP" - fix encoding to EUC-JP
+- 's' - "encoding: Windows-31J" - fix encoding to Windows-31J
+- 'u' - "encoding: UTF-8" - fix encoding to UTF-8
+
+As a special Ruby language feature, in certain circumstances Ruby will automatically assign matches to named subexpressions in a regular expression literal to Ruby variables of the same name - this is called "named capture assignment". For example:
+
+    /(?<name1>.)(?<name2>.)/ =~ <value>
+
+Ruby will create variables `name1` and `name2` which have the value of the corresponding subexpressions - the above code is effectively translated to:
+
+    (
+      /(?<name1>.)(?<name2>.)/ =~ <value>
+      if $~
+        name1 = $~[:name1]
+        name2 = $~[:name2]
+        $~.begin 0
+      else
+        name1 = nil
+        name2 = nil
+        nil
+      end
+    )
+
+This is applied according to the following rules:
+- Named capture assignment only occurs when a regular expression literal without interpolated components occurs to the left of a `=~` operator
+- Each named capture is only assigned once - note that a multiple subexpressions with the same name can appear in the regular expression
+- Each named capture is only assigned to a variable if it's a valid non-constant variable name
