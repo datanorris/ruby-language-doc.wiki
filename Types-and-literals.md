@@ -274,8 +274,15 @@ Examples:
     ['a', 'b', c: 'd', 'e' => 'f', ]          => ["a", "b", {:c=>"d", "e"=>"f"}]
 
 ### Word literals
+A word literal is a shorthand literal for creating an array of strings. The contents of the literal are a string, which will be split by whitespace (removing consecutive whitespace characters) into an array of strings. The splitting by whitespace is resolved at compile time and before any interpolated components are resolved. Word literals follow the same opening and closing delimiter rules as other %... literals.
 
-TODO
+`%w...` word literals have single-quote style interpretation, and `%W...` word literals have double-quote style interpretation. In addition to these interpretation rules, for both forms of word literal, any whitespace character can be `\`-escaped so that it appears as is in the word, instead of being a word separator (this applies even for `\`-escaped newlines in double-quote style word literals, the newline is part of the word instead of being ignored).
+
+    %w|hello  world|                                     => ["hello", "world"]
+    %w|hello\ world|                                     => ["hello world"]
+    %W|:#{3.times.collect{'hello'}.join(' ')}:  world  | => [":hello hello hello:", "world"]
+
+
 
 ## Hash
 Hashes (i.e. hash tables/associative arrays) can be created by `{...}` hash literals. The hash literal's contents are:
