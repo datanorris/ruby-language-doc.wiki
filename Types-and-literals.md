@@ -354,7 +354,9 @@ Ruby will create variables `name1` and `name2` which have the value of the corre
       end
     )
 
-This is applied according to the following rules:
-- Named capture assignment only occurs when a regular expression literal without interpolated components occurs to the left of a `=~` operator
+Note that as per Regexp class documentation, any time a regular expression is matched (whether literal or otherwise, with the =~ operator or otherwise) it will assign the Match result to $~.
+
+Named capture assignment is applied according to the following rules:
+- It only occurs when a regular expression literal without interpolated components occurs to the left of a `=~` operator when parsing source code
 - Each named capture is only assigned once - note that a multiple subexpressions with the same name can appear in the regular expression
 - Each named capture is only assigned to a variable if it's a valid non-constant variable name
