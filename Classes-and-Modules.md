@@ -21,6 +21,7 @@ Modules are very similar to Ruby classes with the following key differences:
 - They can't be instantiated
 - They don't have a superclass
 - They can be "mixed in" to another module/class, whereas classes can't
+- The Module class can be subclassed - Ruby disallows subclassing of the Class class
 
 #About singleton classes and metaclasses
 If you have some knowledge of Ruby, you may already know that at face value Ruby appears to support some methods that don't fit in with the characteristics described above. In Ruby, you can:
@@ -40,9 +41,31 @@ It is confusing to try to understand the relationships and interactions between 
 
 The key to understanding this is to look at Ruby's internal model for these relationships, which is quite elegant and simple because it distills all of this into a single class for each object and a single-inheritance tree for each class.
 
-Specifically, a class object's state is composed of the following:
-- Because they are also Objects, they have their characteristics e.g.
- - a class object itself has a class (which is Class)
- - a class object may have instance variables attached to it
-- They may have class variables, constants and methods attached to it (these characteristics are inherited from Module, because the Class class (of which class objects are instances) is a subclass of Module)
+## Fundamental classes and their internal state
+A review of the fundamental classes in Ruby and the internal state maintained for them
+
+BasicObject:
+- Is the fundamental root class of the whole Ruby class inheritance tree - all classes ultimately inherit from it
+- All Ruby objects are instances of this class
+- This class is not usually used directly - it exists because if classes don't want to have their method and constant namespaces populated by everything available in the Object class, they can avoid it by explicitly inheriting from this class
+- State maintained for instances of this class and its subclasses:
+ - The instance's class (i.e. BasicObject or one of its subclasses)
+ - Instance variables
+
+Object:
+- Superclass is BasicObject
+- Is in general the fundamental root class for all Ruby classes, unless classes explicitly decide to inherit from BasicObject instead
+- Is an ancestor superclass of every class in the Ruby core library
+- Is effectively the root constant namespace in Ruby
+- By default, newly created classes inherit from Object
+
+Module
+- Superclass is Object
+- State maintained for instances of this class and its subclasses:
+ - Methods attached
+ - Constants
+ - Class variables
+
+Class
+- Superclass is Module
 - They have a superclass
