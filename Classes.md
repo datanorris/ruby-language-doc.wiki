@@ -1,14 +1,44 @@
+#About classes
 Ruby classes are broadly similar to classes in object-oriented languages such as Java, however there are important differences. Key characteristics of Ruby classes include:
-- They are Objects themselves (and therefore they have a class, which is Class)
+- They are Objects themselves (and therefore they have a class, which is Class (and Class has a class, which is itself))
 - They are not a static specification processed at compile time as in e.g. Java - they are defined at runtime
-- They are almost completely mutable - you can add, modify and delete methods, constants and instance/class variables at runtime, however you can't change what its superclass is
+- They are almost completely mutable - you can add, modify and delete methods, constants and instance/class variables at runtime, however you can't change what its superclass is (at least not directly)
 - They don't have a namespace of themselves - class objects are typically assigned to a Ruby constant and accessed/instantiated by accessing this constant
  - Ruby constants are always attached to a module or class, and a namespace hierarchy emerges - top-level classes are objects in constants typically attached to the Object class, other classes can be stored in constants attached to top-level classes, etc.
+- Methods are always attached to a class (or a module) and can be called on (and only on) instances of that class or its subclasses - there is no analog for the "static method" in other languages, i.e. methods which can be called on the class itself (but see singleton classes below)
 - There is almost no Ruby syntax for defining classes - classes are defined by creating a class object with a specified superclass (typically using the `class` statement) and then *executing Ruby code* which adds components to the class object such as methods, constants and class variables. This code typically includes (but is not limited to):
  - the `def` statement, which adds a method to the in-scope class object
- - calls to methods defined on the Class class (and therefore callable on class objects), such as `attr_accessor`, which sets up a publically read-only property
+ - calls to methods defined on the Class or Module classes (and therefore callable on class objects), such as `attr_accessor`, which sets up a publically read-only property
  - nested `class` statements which create classes within the outer class's namespace
 - Even classes in the Ruby core library are mutable - changing methods in core objects as part of a Ruby program is called "monkey patching"
+
+#About modules
+Ruby modules are a bit like abstract classes - they are typically used in these scenarios:
+- As a container for methods which can be "mixed in" to another module or class - mixing in a module is similar to inheriting all the methods in the module
+- As an element in the namespace hierarchy for constants, containing only other constants (such as classes and modules) 
+
+Modules are very similar to Ruby classes with the following key differences:
+- They can't be instantiated
+- They don't have a superclass
+- They can be "mixed in" to another module/class, whereas classes can't
+
+#About singleton classes and metaclasses
+If you have some knowledge of Ruby, you may already know that at face value Ruby appears to support some methods that don't fit in with the characteristics described above. In Ruby, you can:
+- Define a method on a regular object, which can only be called on that object
+- Define a method on a class or module which can be called on that class or module, as opposed to on instances of it
+
+It's important to understand that behind the scenes, there is nothing special about these methods. What is special is that Ruby is defining these methods on the "singleton class" of the object, class or module.
+
+All objects in Ruby have a singleton class (at least in concept, although in implementation they may not be created until they are needed). A singleton class is a class whose only instance is the one object it's attached to - methods defined on an object's singleton class are specifically callable on that object, and not on other objects which are also instances of the the object's "real" class. Therefore, Ruby can:
+- Define a method specific to a regular object, by defining it on the object's singleton class
+- Define a "static method" on a class/module which can be called directly on the class/module, by defining it on that class/module's singleton class
+
+The singleton class of a class is called a "metaclass" - this distinction is made only because metaclasses have more complicated inheritance relationships than singleton classes, and the reason for this is that metaclasses are attached to classes which themselves have superclasses and can have mixed-in modules, whereas singleton classes are attached to objects which don't have any superclass or mixins.
+
+#How all this works
+It is confusing to try to understand the relationships and interactions between objects, classes, modules, mixins, superclasses, singleton classes and metaclasses - objects can be related to classes and modules through all of these mechanisms, so how exactly does Ruby decide what set of methods can be called on an object, and what class or module's method implementation will be used?
+
+The key to understanding this is to look at Ruby's internal model for these relationships, which is quite elegant and simple because it distills all of this into a single class for each object and a single-inheritance tree for each class.
 
 Specifically, a class object's state is composed of the following:
 - Because they are also Objects, they have their characteristics e.g.
