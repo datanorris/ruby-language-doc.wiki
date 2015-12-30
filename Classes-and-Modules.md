@@ -65,7 +65,13 @@ Module
  - Methods attached
  - Constants
  - Class variables
+ - Superclass (although you can't directly set this on Modules as you can with Classes)
 
 Class
 - Superclass is Module
-- They have a superclass
+- Ruby disallows subclassing Class
+- State maintained for instances of this class:
+ - A flag indicating whether it is a singleton class or not
+
+## How mixins work
+
