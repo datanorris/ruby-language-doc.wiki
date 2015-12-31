@@ -95,7 +95,7 @@ Note that the singleton classes of dev's class and it's superclasses (e.g. Devel
 ### Metaclasses
 Singleton classes defined on classes (including other singleton classes) are called metaclasses and are implemented slightly differently. Lets start with looking at what would happen if they are implemented the same way, with the Developer class as an example:
 
-   Developer <instanceof> <metaclass:Developer> <subclassof> Class <subclassof> Module <subclassof> Object <subclassof> BasicObject # if the world was simple...
+    Developer <instanceof> <metaclass:Developer> <subclassof> Class <subclassof> Module <subclassof> Object <subclassof> BasicObject # if the world was simple...
 
 There's nothing wrong with this, however Ruby has decided to add a bit extra. In the "static method" paradigm of other languages, a subclass inherits the static methods of its superclass - in Ruby, can subclasses be made to *inherit singleton methods* from their superclasses, so that e.g. the Developer class inherits "static methods" from the Person class?
 
