@@ -39,7 +39,7 @@ The singleton class of a class is called a "metaclass" - this distinction is mad
 #How all this works
 It is confusing to try to understand the relationships and interactions between objects, classes, modules, mixins, superclasses, singleton classes and metaclasses - objects can be related to classes and modules through all of these mechanisms, so how exactly does Ruby decide what set of methods can be called on an object, and what class or module's method implementation will be used?
 
-The key to understanding this is to look at Ruby's internal model for these relationships, which is quite elegant and simple because it distills all of this into a single class for each object and a single-inheritance tree for each class.
+The key to understanding this is to look at Ruby's internal model for these relationships, which is quite elegant and simple because it distills all of this into a single class for each object and a single-inheritance tree for each class, and then resolving method calls is straightforward - essentially a method call on an object is resolved to either the object's class or the first possible ancestor class of the object's class.
 
 ## Fundamental classes and their internal state
 A review of the fundamental classes in Ruby and the internal state maintained for them
@@ -133,4 +133,18 @@ It turns out that these rules are sufficient to describe all of Ruby's singleton
     obj--->OtherClass---------->(OtherClass)-----------...
 
 ## How mixins work
+Mixing in a module (mixin module) to a module/class (base class) works by inserting a hidden internal object called an ICLASS, which functions as a reference to the mixin module, into the superclass hierarchy of the base class. Instances of that base class then have access to the methods defined on the mixin module, and any changes to methods in the mixin module will already be seen in the base class.
 
+If a module is mixed into another module, this causes the base module to have a hidden ICLASS object as its superclass - this is the only circumstance in which a module can have a superclass.
+
+Specifically, the rules for mixing in a module are as follows:
+- The mixin module, and each of its ancestor modules will be inserted into the base class's superclass hierarchy
+- Each of the modules to be inserted is processed as follows:
+ - If it's already inserted somewhere in the base class's superclass hierarchy, it won't be inserted again (including if it's mixed in to one of the base class's ancestor classes)
+ - The mixin module will be inserted "directly above" the base class - its ICLASS will become the base class's superclass, and the ICLASS's superclass will become the base class's original superclass
+ - Ancestors of the mixin module will be inserted:
+  - If their prior mixin module has been (by this process just now, or otherwise) mixed in to the base class itself, directly above the prior mixin module
+  - Otherwise (i.e. their prior mixin module has been mixed in to a superclass of the base class), directly above the last module that was mixed in by this process, if any
+  - Otherwise (i.e. this is the first ancestor module of the mixin module which was not already in the base class's superclass hierarchy), directly above the base class
+
+Note that because each ancestor module of the mixin module is explicitly mixed in, changes to the superclass hierarchy (via mixin) of a module are not reflected as additional mixins to modules/classes which have mixed in that module.
