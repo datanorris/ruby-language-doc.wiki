@@ -65,13 +65,72 @@ Module
  - Methods attached
  - Constants
  - Class variables
- - Superclass (although you can't directly set this on Modules as you can with Classes)
+ - Superclass (this is nil to begin with in Modules, and you can't directly set this on Modules as you can with Classes)
 
 Class
 - Superclass is Module
 - Ruby disallows subclassing Class
 - State maintained for instances of this class:
  - A flag indicating whether it is a singleton class or not
+ - Superclass is mandatory (except for BasicObject)
+
+## How singleton classes work
+Every object has, in concept, a singleton class - however in practice they are only created when they are needed, otherwise there would be an infinite proliferation of singleton classes to create because singleton classes themselves also have singleton classes.
+
+Lets say, for example, we have:
+- a class `Person` whose superclass is Object
+- a class `Developer` whose superclass is Person
+- an object `dev` of class `Developer`
+
+Singleton classes on non-class objects are simply inserted as a hidden element in the object's inheritance tree. At face value, the inheritance tree appears to be this:
+
+    dev <instanceof> Developer <subclassof> Person <subclassof> Object <subclassof> BasicObject
+
+Internally, dev's singleton class is inserted into the mix - it is internally the class of dev, and its superclass is the "real" class of dev
+
+    dev <instanceof> <singletonclass:dev> <subclassof> Developer <subclassof> Person <subclassof> Object <subclassof> BasicObject
+
+Note that the singleton classes of dev's class and it's superclasses (e.g. Developer, Person) are not included in dev's inheritance tree, and therefore dev can't access methods defined thereon. This is why an instance of a class can't access the class's "static methods", i.e. it's class's singleton class's methods.
+
+### Metaclasses
+Singleton classes defined on classes (including other singleton classes) are called metaclasses and are implemented slightly differently. Lets start with looking at what would happen if they are implemented the same way, with the Developer class as an example:
+
+   Developer <instanceof> <metaclass:Developer> <subclassof> Class <subclassof> Module <subclassof> Object <subclassof> BasicObject # if the world was simple...
+
+There's nothing wrong with this, however Ruby has decided to add a bit extra. In the "static method" paradigm of other languages, a subclass inherits the static methods of its superclass - in Ruby, can subclasses be made to *inherit singleton methods* from their superclasses, so that e.g. the Developer class inherits "static methods" from the Person class?
+
+Yes, they can, and do - a subclass's singleton class inherits from its parent's singleton class:
+
+    Developer <instanceof> <metaclass:Developer> <subclassof> <metaclass:Person> <subclassof> <metaclass:Object> <subclassof> <metaclass:BasicObject> <subclassof> ??? # Almost...
+
+OK, that almost worked, but there's 2 unresolved problems with the scenario above:
+- What is the superclass of the metaclass of BasicObject?
+- Less obviously - developer's metaclass is no longer inheriting from Class, as it was in the basic scenario above. This means that you can't call Class methods on the Developer class, which would be wrong because Developer is obviously an instance of Class.
+
+How could Ruby resolve this? Well, it sets the superclass of BasicObject's metaclass to Class.
+
+    Developer <instanceof> <metaclass:Developer> <subclassof> <metaclass:Person> <subclassof> <metaclass:Object> <subclassof> <metaclass:BasicObject> <subclassof> Class <subclassof> Module <subclassof> Object <subclassof> BasicObject # Ruby's internal reality
+
+It turns out that these rules are sufficient to describe all of Ruby's singleton classes and metaclasses, and the result is a consistent and correct model. Even for metaclasses of metaclasses (meta-metaclasses), etc. - a diagram showing the network of singleton and superclasses looks quite complicated and bewildering, but it's really just an extrapolation of the rules and principles described here. Here's a diagram from the Ruby Class API documentation:
+
+                             +---------+             +-...
+                             |         |             |
+             BasicObject-----|-->(BasicObject)-------|-...
+                 ^           |         ^             |
+                 |           |         |             |
+              Object---------|----->(Object)---------|-...
+                 ^           |         ^             |
+                 |           |         |             |
+                 +-------+   |         +--------+    |
+                 |       |   |         |        |    |
+                 |    Module-|---------|--->(Module)-|-...
+                 |       ^   |         |        ^    |
+                 |       |   |         |        |    |
+                 |     Class-|---------|---->(Class)-|-...
+                 |       ^   |         |        ^    |
+                 |       +---+         |        +----+
+                 |                     |
+    obj--->OtherClass---------->(OtherClass)-----------...
 
 ## How mixins work
 
