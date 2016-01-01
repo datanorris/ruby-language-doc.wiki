@@ -13,6 +13,7 @@ A method name may be:
  - The name can be one of Ruby's 41 reserved words (e.g. `class`), but there are restrictions on what syntax you can use to call it
  - The name may begin with an uppercase letter (which is a name normally interpreted as a constant), but there are restrictions on what syntax you can use to call it
 - One of the following operators:
+
         |   (binary bitwise or)
         ^   (binary bitwise xor)
         &   (binary bitwise and)
@@ -36,7 +37,9 @@ A method name may be:
         **  (power)
         !   (boolean unary not)
         ~   (complement)
+
 - One of the following tokens
+
         +@  (defines unary plus e.g. +value)
         -@  (defines unary minus e.g. -value)
         []  (defines array reference get e.g. value[1])
