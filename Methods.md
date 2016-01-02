@@ -4,7 +4,8 @@ Key characteristics of Ruby methods:
  - Methods can also be redefined, removed or undefined
 - Method calls are invoked on an object, and resolved at runtime using a "message-passing" paradigm - at the time of method call, the object's class and its ancestor classes are searched until one is found which has the method defined on it
 - A method's "signature" is just its name - there is no overloading to allow method calls on the same method with different arguments to be resolved to different implementations
-- They have powerful and flexible options for passing arguments
+- They have powerful and flexible options for passing arguments, including the option of providing either a block or a block argument
+- They have a return value
 - The name of a method can be an operator, such as `+`, in order to define the behaviour of the operator for a class/module
 
 #Method names
