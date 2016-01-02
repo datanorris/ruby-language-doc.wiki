@@ -141,18 +141,18 @@ Here is the precise logic by which method calls are processed:
     - Note this call is treated as a function call and so can access method_missing if its visibility is private.
 - If the method is not found and the method searched for IS `method_missing`, raise an exception
 - Arguments are processed into callee's formal arguments
- - Mandatory and post arguments are assigned
-    - If any of these are a multiple assignment structure, the "simple" form argument is assigned the multiple assignment structure using regular multiple assignment logic
-    - If there are insufficient arguments to populate the mandatory and post arguments, an exception is raised
- - Optional arguments are assigned from left to right - if run out of arguments, the remaining optional arguments are assigned their default value
- - If any remaining arguments
-    - If the method has a rest argument, the remaining arguments are put into an array and assigned to the rest argument
+ - Each mandatory and post argument is assigned to a single corresponding "simple" form argument
+    - If there are a multiple assignment structures, each structure (excluding nested ones) is matched to one "simple" form argument, and the "simple" form argument is assigned to the structure using regular multiple assignment logic
+    - If there are insufficient "simple" form arguments to populate the mandatory and post arguments, an exception is raised
+ - Optional formal arguments are assigned from left to right - if run out of "simple" form arguments, the remaining optional arguments are assigned their default value
+ - If any remaining "simple" form arguments
+    - If the method has a rest formal argument, the remaining "simple" form arguments are put into an array and assigned to the rest argument
     - Otherwise, an exception is raised
- - If no remaining arguments and the method has a rest argument, the rest argument is assigned an empty array
- - If the method has a block argument
-    - if a block has been provided, it will be converted to a Proc object if one is not already available (i.e. provided in a block argument by the caller) and saved to the block argument
-    - otherwise, the block argument will be set to nil
-- The method is called
+ - If no remaining "simple" form arguments and the method has a rest argument, the rest argument is assigned an empty array
+ - If the method has a block formal argument
+    - if a block has been provided, it will be converted to a Proc object if one is not already available (i.e. provided in a block call argument by the caller) and saved to the block formal argument
+    - otherwise, the block formal argument will be set to nil
+- The method is invoked
 
 # A note on altering methods on core classes
 Because all methods in Ruby can be altered at runtime, including methods on core classes, you may wonder what effect such altering may have on the internal workings of Ruby - to what extent can the behaviour of the language be modified by altering methods on core classes?
