@@ -52,8 +52,50 @@ A method name may be:
         ~@  (same as ~)
 
 # Method call arguments
+Call arguments are arguments given to the method when it is called, by the caller. They consist of a comma-separated list of the following, in order:
+1. 0 or more of these, in any order:
+ - Regular values
+ - Splatted values
+2. 0 or more hash associations
+3. 0 or 1 block arguments
+4. An optional block
 
+The argument list may contain a trailing comma if:
+- There is no block argument, and
+- The argument list is contained within parentheses or other brackets, so Ruby knows when the argument list has ended (i.e. not in a "command call")
 
+Here's an example of a method call with a value, splatted value, hash association and block argument:
+
+    obj.method("hello", *my_array, key: "value", &my_proc)
+
+Here's an example of a method with a value and a block:
+
+    obj.method("hello") { puts "hello" }
+
+## Regular values
+A regular value argument is any Ruby value.
+
+There is no concept of passing by reference in Ruby - if a variable (or constant) is included as an argument, it's the contents of the variable which is the argument, not the variable itself.
+
+## Splatted values
+A splatted value is represented in the argument list as a Ruby value prefixed with a `*`. Splatting means to treat the value as an array of arguments to be passed - each of the elements inside the array is included in the argument list, rather than the array itself.
+
+    obj.method(1, 2, 3)
+
+is equivalent to
+
+    my_array = [1, 2, 3]
+    obj.method(*my_array)
+
+This is the logic for how the value is "treated as an array":
+- If it's already an Array or an instance of a subclass of Array, OK
+- Otherwise, conversion to an Array is attempted by calling the `to_a` method on the object
+ - If the `to_a` method call fails to resolve or returns `nil`, the conversion has failed
+ - If the returned object from `to_a` is not a subclass of Array, an exception is thrown
+ - Otherwise, OK
+- If the conversion failed (without throwing an exception), then the splatted value argument is not splatted - it is treated as a regular value argument
+
+## Hash associations
 
 # Method call syntax - full call style
 A "full" method call, in the sense that this uses the full syntax for a method call, looks like this:
@@ -190,9 +232,3 @@ Undefining
 Method missing
 Arguments to operators
 send()
-
-    - If it's already a subclass of Array, it's replaced with its contents
-    - Otherwise, conversion from the`to_a` method is tried, it's replaced with its contents post-conversion
-      - If the `to_a` method call fails to resolve or returns `nil`, the splat argument is left as is
-      - If the returned object from `to_a` is not a subclass of Array, an exception is thrown
- - 
