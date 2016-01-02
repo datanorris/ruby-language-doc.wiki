@@ -123,8 +123,9 @@ Here is the precise logic by which method calls are processed:
     - Otherwise, it's converted to a Proc subclass if necessary via `to_proc` - if this fails, an exception is raised - then the block inside this Proc becomes the block passed to the method
     - The block will be passed to the method, but the block argument is otherwise removed from the argument list
 - The class on which the method is defined is resolved:
- - The object's class (including singletons), then each of its ancestor classes in turn (including references to mixed-in modules), are examined to see if the method has an entry on them (including an entry that marks the method as undefined)
+ - The object's class (including its singleton), then each of its ancestor classes in turn (including references to mixed-in modules), are examined to see if the method has an entry on them (including an entry that marks the method as undefined)
  - Once a class is found which contains the method, resolution stops
+ - If the method entry found marks the method as undefined, it's treated as not found
 - If the method is found, visibility is checked
  - If method visibility is public, OK
  - If method visibility is private
@@ -164,11 +165,11 @@ For example, you can alter the `Array.new` method for different behaviour when `
 Method missing
 Method formal arguments
 Method call arguments
-Permitted method names
 Undefining
 Blocks and block arguments
 send()
 Arguments to operators
+Visibility
 
     - If it's already a subclass of Array, it's replaced with its contents
     - Otherwise, conversion from the`to_a` method is tried, it's replaced with its contents post-conversion
