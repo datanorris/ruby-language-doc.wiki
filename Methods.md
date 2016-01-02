@@ -8,14 +8,14 @@ Key characteristics of Ruby methods:
 - They have a return value
 - The name of a method can be an operator, such as `+`, in order to define the behaviour of the operator for a class/module
 
-#Method names
+# Method names
 A method name may be:
 - Any combination of "identity characters" (i.e. alphanumeric, `_` or non-ASCII characters), as long as it doesn't begin with a digit
  - The name can be one of Ruby's 41 reserved words (e.g. `class`), but there are restrictions on what syntax you can use to call it
  - The name may begin with an uppercase letter (which is a name normally interpreted as a constant), but there are restrictions on what syntax you can use to call it
 - Any combination of "identity characters" followed by `?` or `!`, as long as it doesn't begin with a digit
 - Any combination of "identity characters" followed by `=`, as long as it doesn't begin with a digit (this is an "attribute set" method)
-- One of the following operators:
+- One of the following operator tokens, which are used to define the behaviour of operators:
 
         |   (binary bitwise or)
         ^   (binary bitwise xor)
@@ -38,10 +38,10 @@ A method name may be:
         /   (divide)
         %   (modulus)
         **  (power)
-        !   (boolean unary not)
+        !   (boolean unary not, including both the "!" operator and "not" keyword)
         ~   (complement)
 
-- One of the following tokens
+- One of the following tokens, which are used to define the behaviour of some other operators
 
         +@  (defines unary plus e.g. +value)
         -@  (defines unary minus e.g. -value)
@@ -51,7 +51,11 @@ A method name may be:
         !@  (same as !)
         ~@  (same as ~)
 
-# Method calls - full call style
+# Method call arguments
+
+
+
+# Method call syntax - full call style
 A "full" method call, in the sense that this uses the full syntax for a method call, looks like this:
 
     1. value.method <optional_block>
@@ -69,7 +73,7 @@ There are also these syntax shorthands, where the method is not specified - the 
     value.(optional_arguments) <optional block>
     value::(optional_arguments) <optional block>
 
-# Method calls - function call style
+# Method call syntax - function call style
 A method call where the object on which the method is invoked is not specified is called a "function call". The method will be invoked on whichever object is currently `self`.
 
     method(optional_arguments) <optional block>
@@ -78,7 +82,7 @@ A method call where the object on which the method is invoked is not specified i
 
 Attribute set methods, operator override methods and methods whose name is a Ruby keyword can't be invoked using this syntax.
 
-# Method calls - variable call style
+# Method call syntax - variable call style
 Where a method is invoked using just the method name itself, this is called a variable call because Ruby must decide whether this is a variable reference or a method call.
 
     method
@@ -101,6 +105,8 @@ The array reference method, `[]`, can be invoked directly (i.e. `obj.[]`) howeve
 
     obj[optional_arguments]
 
+Array references translate into array reference method calls as though using full call style syntax.
+
 There is not any special restriction on the arguments you may provide inside an array reference operator - arguments can be entirely omitted, or they may contain the full range of method call argument possibilities including splats, hash associations and block arguments. Arguments provided in the array reference operator are passed on to the array reference method directly.
 
 # Array set method
@@ -111,7 +117,20 @@ The array set method, `[]=`, can be invoked directly (i.e. `obj.[]=`) however it
 
 Any other syntax which performs an assignment in Ruby may also be used (e.g. complex assignment operators such as `+=`, multiple left hand side assignments).
 
+Array sets translate into array set method calls as though using full call style syntax.
+
 The arguments passed are similar to the array reference method, however in addition the value to be assigned is appended to the right of all the other arguments except for any block argument provided (but including any hash created by hash associations in the arguments)
+
+# Other operator methods
+There are no special rules for what formal arguments you may use in defining operator methods.
+
+When a binary operator is used, its corresponding method will be invoked on the left operand, with a single argument which is the right operand.
+
+When a unary operator is used, its corresponding method will be invoked on its operand with no arguments.
+
+An exception exists to these rules in the `=~` match operator - if the right operand is a regular expression literal and the left is not, Ruby will swap the operands around.
+
+Operator usage translates into operator method calls as though using full call style syntax.
 
 # Method call processing
 Here is the precise logic by which method calls are processed:
@@ -158,18 +177,19 @@ Here is the precise logic by which method calls are processed:
 # A note on altering methods on core classes
 Because all methods in Ruby can be altered at runtime, including methods on core classes, you may wonder what effect such altering may have on the internal workings of Ruby - to what extent can the behaviour of the language be modified by altering methods on core classes?
 
-With some explicit exceptions, in Ruby's internal workings if it needs to do something with a Ruby core class, it does not invoke Ruby methods, rather it directly invokes C functions in the core class's C API. These C functions are typically the default implementation of the Ruby methods, or they may simply be unavailable to Ruby code. Therefore, unless explicitly designed otherwise, Ruby's internal workings will not honour alterations to core class methods.
+With some explicit exceptions, in Ruby's internal workings if it needs to do something with a Ruby core class, it does not invoke Ruby methods, rather it directly invokes C functions in the core class's C API. These C functions are typically the default implementation of the Ruby methods, or they may simply be unavailable to Ruby code. Therefore, unless explicitly designed to invoke Ruby methods, Ruby's internal workings will not honour alterations to core class methods.
 
 For example, you can alter the `Array.new` method for different behaviour when `Array.new` is called in Ruby code. However, when Ruby code contains an array literal such as `[1, 2]`, Ruby will create this array without reference to the `Array.new` method, or any other Ruby method - the behaviour of array literals can't be altered.
 
-Method missing
-Method formal arguments
-Method call arguments
-Undefining
 Blocks and block arguments
-send()
-Arguments to operators
+Method call arguments
+Method formal arguments
 Visibility
+
+Undefining
+Method missing
+Arguments to operators
+send()
 
     - If it's already a subclass of Array, it's replaced with its contents
     - Otherwise, conversion from the`to_a` method is tried, it's replaced with its contents post-conversion
