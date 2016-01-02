@@ -94,7 +94,7 @@ Any other syntax which performs an assignment in Ruby may also be used (e.g. com
 
 Again, instead of `.` you may use `::`, unless the first character of the attribute name is uppercase, because this will be interpreted as a constant assignment.
 
-Note that as a special exception to normal visibility rules, an invocation on `self` (e.g. `self.attr = value`) will be treated as a function call and therefore can call the attribute set method irrespective of its visibility.
+Note that as a special exception to normal visibility rules, an invocation on `self` (e.g. `self.attr = value`) will be treated as a function call and therefore can call the attribute set method irrespective of its visibility. However, this only works for the '=' operator, not for any complex assignment operators.
 
 # Array reference method
 The array reference method, `[]`, can be invoked directly (i.e. `obj.[]`) however it is typically invoked using the array reference operator:
