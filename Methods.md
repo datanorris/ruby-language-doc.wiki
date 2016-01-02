@@ -60,6 +60,8 @@ Call arguments are arguments given to the method when it is called, by the calle
 3. 0 or 1 block arguments
 4. An optional block
 
+You may not provide both a block and a block argument.
+
 The argument list may contain a trailing comma if:
 - There is no block argument, and
 - The argument list is contained within parentheses or other brackets, so Ruby knows when the argument list has ended (i.e. not in a "command call")
@@ -72,12 +74,12 @@ Here's an example of a method with a value and a block:
 
     obj.method("hello") { puts "hello" }
 
-## Regular values
+## Regular value arguments
 A regular value argument is any Ruby value.
 
 There is no concept of passing by reference in Ruby - if a variable (or constant) is included as an argument, it's the contents of the variable which is the argument, not the variable itself.
 
-## Splatted values
+## Splatted arguments
 A splatted value is represented in the argument list as a Ruby value prefixed with a `*`. Splatting means to treat the value as an array of arguments to be passed - each of the elements inside the array is included in the argument list, rather than the array itself.
 
     obj.method(1, 2, 3)
@@ -95,7 +97,37 @@ This is the logic for how the value is "treated as an array":
  - Otherwise, OK
 - If the conversion failed (without throwing an exception), then the splatted value argument is not splatted - it is treated as a regular value argument
 
-## Hash associations
+## Hash association arguments
+A hash association is a key/value pair - when 1 or more hash associations are present in a method call, Ruby will compile them together into a Hash object and pass the Hash as a regular argument in place of the hash associations.
+
+A hash association can have the 2 forms below:
+- `a => b` - both `a` and `b` are ruby values, `a` is the key for `b`
+- `a: b` - `b` is a ruby expression, `a` is a "label" and may be any valid constant or local variable name, optionally followed by `?` or `!`. The Symbol for `a` is they key for `b`.
+
+The following method call:
+
+    obj.method(1, 2, 3, key: "value")
+
+Is equivalent to:
+
+    my_hash = { key: "value }
+    obj.method(1, 2, 3, my_hash)
+
+## Blocks and block arguments
+A block is a chunk of Ruby code which is written after a method call between `{` and `}` or between `do` and `end`. The block is passed to a method, for the method to execute if and as many times as it chooses e.g. by using the `yield` statement. Blocks will be covered in detail on another page.
+
+A block is not a Ruby value - it's not an Object, it can't be assigned to a variable, can't be used as an operand for operators, can't be passed to methods as a regular value argument etc. Rather, a block is intrinsically a special feature of Ruby method calling syntax and behaviour. Blocks do not exist outside of method calling.
+
+However, a block can be wrapped in a Ruby object, most commonly a Proc. See "block formal arguments" below for a common way to do this. The Proc object is a Ruby value - it can be passed to a method as a regular value argument, assigned to a variable, put into an array, have methods called on it etc. The `call` method is used to execute the block contained within the Proc.
+
+The *block argument* of method calls is a mechanism to "unwrap" a Proc object. The object is not passed to the method as an argument - rather, the block within the Proc object is treated as the method call's block (thus allowing the method to execute it with the `yield` statement). A block argument is a Ruby value prefixed by `&`. If the value is not a Proc (or subclass), Ruby will convert it using `to_proc` (throwing an exception if this fails).
+
+    my_proc = proc { puts "hello" } # the proc method wraps the block in a Proc
+
+    obj.method() { puts "hello" }   # a method call with no arguments and a block provided directly
+    obj.method(&my_proc)            # equivalent to the above, no arguments and a block provided indirectly by "unwrapping" the Proc in the block argument
+    obj.method(my_proc)             # method call with 1 regular value argument, the Proc object, but no block i.e. the method has nothing to yield to
+    obj.method(my_proc, &my_proc)   # method call with 1 regular value argument, the Proc object, and a block provided indirectly by unwrapping the Proc
 
 # Method call syntax - full call style
 A "full" method call, in the sense that this uses the full syntax for a method call, looks like this:
