@@ -143,8 +143,8 @@ Specifically, the rules for mixing in a module are as follows:
  - If it's already inserted somewhere in the base class's superclass hierarchy, it won't be inserted again (including if it's mixed in to one of the base class's ancestor classes)
  - The mixin module will be inserted "directly above" the base class - its ICLASS will become the base class's superclass, and the ICLASS's superclass will become the base class's original superclass
  - Ancestors of the mixin module will be inserted:
-  - If their prior mixin module has been (by this process just now, or otherwise) mixed in to the base class itself, directly above the prior mixin module
-  - Otherwise (i.e. their prior mixin module has been mixed in to a superclass of the base class), directly above the last module that was mixed in by this process, if any
-  - Otherwise (i.e. this is the first ancestor module of the mixin module which was not already in the base class's superclass hierarchy), directly above the base class
+    - If their prior mixin module has been (by this process just now, or otherwise) mixed in to the base class itself, directly above the prior mixin module
+    - Otherwise (i.e. their prior mixin module has been mixed in to a superclass of the base class), directly above the last module that was mixed in by this process, if any
+    - Otherwise (i.e. this is the first ancestor module of the mixin module which was not already in the base class's superclass hierarchy), directly above the base class
 
 Note that because each ancestor module of the mixin module is explicitly mixed in, changes to the superclass hierarchy (via mixin) of a module are not reflected as additional mixins to modules/classes which have mixed in that module.
