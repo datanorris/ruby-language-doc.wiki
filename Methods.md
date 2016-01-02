@@ -94,6 +94,8 @@ Any other syntax which performs an assignment in Ruby may also be used (e.g. com
 
 Again, instead of `.` you may use `::`, unless the first character of the attribute name is uppercase, because this will be interpreted as a constant assignment.
 
+Note that as a special exception to normal visibility rules, an invocation on `self` (e.g. `self.attr = value`) will be treated as a function call and therefore can call the attribute set method irrespective of its visibility.
+
 # Array reference method
 The array reference method, `[]`, can be invoked directly (i.e. `obj.[]`) however it is typically invoked using the array reference operator:
 
@@ -119,8 +121,20 @@ Here is the precise logic by which method calls are processed:
  - If a block argument is provided
     - If it's `nil`, it's ignored
     - Otherwise, it's converted to a Proc subclass if necessary via `to_proc` - if this fails, an exception is raised - then the block inside this Proc becomes the block passed to the method
-- The object's class (including singletons), then each of its ancestor classes in turn (including references to mixed-in modules), are examined to see if the method is defined on them
+- The class on which the method is defined is resolved:
+ - The object's class (including singletons), then each of its ancestor classes in turn (including references to mixed-in modules), are examined to see if the method has an entry on them (including an entry that marks the method as undefined)
  - Once a class is found which contains the method, resolution stops
+- If the method is found, visibility is checked
+ - If method visibility is public, OK
+ - If method visibility is private
+    - If method was invoked using "function call" or "variable call" syntax, OK
+    - Otherwise (full syntax), treat the method as not found
+ - If method visibility is protected
+    - If method's class is the same as, or an ancestor of, the class of `self` in the scope of the method call, OK
+    - Otherwise, treat the method as not found
+- If the method is not found, and the method searched for is not `method_missing`
+ - call `object.method_missing()` with the missing method name in symbol form as the first argument, and the method call arguments as the remaining arguments - this call is treated as a function call and so can access method_missing if its visibility is private.
+- If the method is not found and the method searched for IS `method_missing`, raise an exception
 - 
 
 
