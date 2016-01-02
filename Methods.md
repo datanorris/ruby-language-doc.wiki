@@ -116,7 +116,9 @@ Here is the precise logic by which method calls are processed:
 - Caller arguments are processed into a "simple" form:
  - Splat arguments are splatted - for each splat arg, it's converted to an Array subclass if necessary via `to_a` if possible, otherwise it's left as is
  - Hash associations are combined together into a new Hash object, and this object is added to the end of the arguments (but before a block argument)
- - If a block argument is provided, it's converted to a Proc subclass if necessary via `to_proc` - if this fails, an exception is raised - then the block inside this Proc becomes the block passed to the method
+ - If a block argument is provided
+    - If it's `nil`, it's ignored
+    - Otherwise, it's converted to a Proc subclass if necessary via `to_proc` - if this fails, an exception is raised - then the block inside this Proc becomes the block passed to the method
 - The object's class (including singletons), then each of its ancestor classes in turn (including references to mixed-in modules), are examined to see if the method is defined on them
  - Once a class is found which contains the method, resolution stops
 - 
