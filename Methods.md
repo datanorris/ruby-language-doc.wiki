@@ -121,6 +121,7 @@ Here is the precise logic by which method calls are processed:
  - If a block argument is provided
     - If it's `nil`, it's ignored
     - Otherwise, it's converted to a Proc subclass if necessary via `to_proc` - if this fails, an exception is raised - then the block inside this Proc becomes the block passed to the method
+    - The block will be passed to the method, but the block argument is otherwise removed from the argument list
 - The class on which the method is defined is resolved:
  - The object's class (including singletons), then each of its ancestor classes in turn (including references to mixed-in modules), are examined to see if the method has an entry on them (including an entry that marks the method as undefined)
  - Once a class is found which contains the method, resolution stops
@@ -133,10 +134,25 @@ Here is the precise logic by which method calls are processed:
     - If method's class is the same as, or an ancestor of, the class of `self` in the scope of the method call, OK
     - Otherwise, treat the method as not found
 - If the method is not found, and the method searched for is not `method_missing`
- - call `object.method_missing()` with the missing method name in symbol form as the first argument, and the method call arguments as the remaining arguments - this call is treated as a function call and so can access method_missing if its visibility is private.
+ - call `object.method_missing()` with the following arguments:
+    - First argument: the missing method name in symbol form
+    - Remaining arguments: method call's arguments
+    - Block: the block passed to the method (if any)
+    - Note this call is treated as a function call and so can access method_missing if its visibility is private.
 - If the method is not found and the method searched for IS `method_missing`, raise an exception
-- 
-
+- Arguments are processed into callee's formal arguments
+ - Mandatory and post arguments are assigned
+    - If any of these are a multiple assignment structure, the "simple" form argument is assigned the multiple assignment structure using regular multiple assignment logic
+    - If there are insufficient arguments to populate the mandatory and post arguments, an exception is raised
+ - Optional arguments are assigned from left to right - if run out of arguments, the remaining optional arguments are assigned their default value
+ - If any remaining arguments
+    - If the method has a rest argument, the remaining arguments are put into an array and assigned to the rest argument
+    - Otherwise, an exception is raised
+ - If no remaining arguments and the method has a rest argument, the rest argument is assigned an empty array
+ - If the method has a block argument
+    - if a block has been provided, it will be converted to a Proc object if one is not already available (i.e. provided in a block argument by the caller) and saved to the block argument
+    - otherwise, the block argument will be set to nil
+- The method is called
 
 # A note on altering methods on core classes
 Because all methods in Ruby can be altered at runtime, including methods on core classes, you may wonder what effect such altering may have on the internal workings of Ruby - to what extent can the behaviour of the language be modified by altering methods on core classes?
