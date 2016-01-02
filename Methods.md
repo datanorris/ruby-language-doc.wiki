@@ -105,15 +105,30 @@ There is not any special restriction on the arguments you may provide inside an 
 
 The array set method, `[]=`, can be invoked directly (i.e. `obj.[]=`) however it is typically invoked by using an array reference on the left hand side of an assignment:
 
-    obj[optional_arguments] = value
+    obj[optional_arguments] = assigned_value
 
 Any other syntax which performs an assignment in Ruby may also be used (e.g. complex assignment operators such as `+=`, multiple left hand side assignments).
 
-The arguments passed are similar to the array reference method, however in addition the value assigned is appended to the right of all the other arguments except for any block argument provided (but including any hash created by hash associations in the arguments)
+The arguments passed are similar to the array reference method, however in addition the value to be assigned is appended to the right of all the other arguments except for any block argument provided (but including any hash created by hash associations in the arguments)
 
-Method signature and resolution
+# Method call processing
+Here is the precise logic by which method calls are processed:
+- Caller arguments are processed into a "simple" form:
+ - Splat arguments are splatted - for each splat arg, it's converted to an Array subclass if necessary via `to_a` if possible, otherwise it's left as is
+ - If a block argument is provided, it's converted to a Proc subclass if necessary via `to_proc` - if this fails, an exception is raised - then the block inside this Proc becomes the block passed to the method
+- The object's class (including singletons), then each of its ancestor classes in turn (including references to mixed-in modules), are examined to see if the method is defined on them
+ - Once a class is found which contains the method, resolution stops
+- 
+
+
+# A note on altering methods on core classes
+Because all methods in Ruby can be altered at runtime, including methods on core classes, you may wonder what effect such altering may have on the internal workings of Ruby - to what extent can the behaviour of the language be modified by altering methods on core classes?
+
+With some explicit exceptions, in Ruby's internal workings if it needs to do something with a Ruby core class, it does not invoke Ruby methods, rather it directly invokes C functions in the core class's C API. These C functions are typically the default implementation of the Ruby methods, or they may simply be unavailable to Ruby code. Therefore, unless explicitly designed otherwise, Ruby's internal workings will not honour alterations to core class methods.
+
+For example, you can alter the `Array.new` method for different behaviour when `Array.new` is called in Ruby code. However, when Ruby code contains an array literal such as `[1, 2]`, Ruby will create this array without reference to the `Array.new` method, or any other Ruby method - the behaviour of array literals can't be altered.
+
 Method missing
-Method invocation styles (method & command call)
 Method formal arguments
 Method call arguments
 Permitted method names
@@ -121,3 +136,9 @@ Undefining
 Blocks and block arguments
 send()
 Arguments to operators
+
+    - If it's already a subclass of Array, it's replaced with its contents
+    - Otherwise, conversion from the`to_a` method is tried, it's replaced with its contents post-conversion
+      - If the `to_a` method call fails to resolve or returns `nil`, the splat argument is left as is
+      - If the returned object from `to_a` is not a subclass of Array, an exception is thrown
+ - 
