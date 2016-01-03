@@ -1,1 +1,2 @@
-Ruby language reference copyright © by Michael Hore, 2016.
+A Ruby Language Reference  
+Copyright © by Michael Hore, 2016.
