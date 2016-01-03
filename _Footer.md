@@ -1,0 +1,1 @@
+Copyright (c) by Michael Hore, 2016.
