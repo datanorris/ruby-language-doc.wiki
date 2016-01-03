@@ -1,4 +1,5 @@
 [[Introduction to This Document]]  
-Ruby Concepts  
+Ruby Elements
 - [[Classes and Modules]]
 - [[Methods]]
+- [[Types and Literals]]
