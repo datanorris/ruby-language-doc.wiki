@@ -149,7 +149,29 @@ Mandatory and post arguments are both "mandatory" in the sense that method calls
 
 Simple arguments are written as just the name of the argument e.g. `arg1`.
 
-### Multiple-assignment arguments
+## Optional arguments
+Optional arguments are specified with a default value, in case a value for them is not provided in the call arguments. They are written as an argument name followed by `=` and their default value e.g. `opt1 = []`.
+
+If call arguments remain to be assigned after assigning to mandatory and post arguments, they will be assigned to optional arguments left-to-right. Any unassigned optional arguments will be assigned their default value.
+
+## Rest argument
+A rest formal argument is like the inverse of a splat call argument, and is written the same way - as an argument name prefixed by `*` (e.g. `*rest`).
+
+If call arguments remain to be assigned after assigning to mandatory, post and optional arguments, the remaining arguments are compiled into a new array and assigned to the rest argument.
+
+If no call arguments remain to be assigned, the rest argument is assigned an empty array.
+
+## Block formal argument
+A block formal argument is like the inverse of a block call argument, and is written the same way - as an argument name prefixed by `&` (e.g. `&block`)
+
+Whereas a block call argument allows you to provide a block to a method indirectly by unwrapping a Proc object, a block formal argument, allows you to take the provided block (irrespective of whether it was provided by block or block argument in the method call), wrap it in a Proc object and assign it to the argument.
+
+Specifically, a block formal argument will be assigned as follows:
+- If no block was provided in the method call, the block formal argument is assigned `nil`
+- If a block was provided in the method call (i.e. the block was provided directly), the block will be wrapped in a Proc object and assigned to the block formal argument
+- If a block call argument was provided in the method call (i.e. the block was provided indirectly), the Proc object from the block call argument will be assigned to the block formal argument
+
+## Multiple-assignment arguments
 These are similar to a multiple-assignment statement, in that they allow a call argument to be treated as an array and its contents to be assigned to arguments nested in the multiple-assignment argument.
 
 A multiple-assignment argument is defined by at least 1 of the following nested argument elements, comma-separated and in order, written between `(` and `)`:
