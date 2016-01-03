@@ -7,7 +7,7 @@ Key characteristics of Ruby methods:
 - They have powerful and flexible options for passing arguments, including the option of providing either a block or a block argument
 - They have a return value
 - The name of a method can be an operator, such as `+`, in order to define the behaviour of the operator for a class/module
-- They are not objects, and as such can't be intrinsically referenced except by the method calls or statements that define them such as `def`, `alias` - however:
+- They are not objects, and as such can't be intrinsically referenced except by method calls or statements that define them such as `def`, `alias` - however:
  - There exist APIs to wrap methods in a Method object
  - The Proc object is broadly like an anonymous method in an object
  - There are many APIs that do things with methods, which require you to specify the method name as a symbol or string
