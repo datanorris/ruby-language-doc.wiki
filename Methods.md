@@ -132,6 +132,8 @@ The *block argument* of method calls is a mechanism to "unwrap" a Proc object. T
 # Method formal arguments
 Formal arguments are arguments specified in the method definition that can be accessed by the method's code. In Ruby there is no type declaration or other such information to be provided when declaring arguments (or indeed, variables or anything else) - just the argument name is declared.
 
+The rules for valid names of formal arguments are the same as those for Ruby local variables (i.e. alphanumeric, `_` or non-ascii characters permitted, and they must begin with a non-digit, non-uppercase character).
+
 Formal arguments consist of a comma-separated list of the following types of arguments, in order:
 - 0 or more mandatory arguments, which may be (in any order):
   - Simple mandatory arguments
@@ -141,6 +143,98 @@ Formal arguments consist of a comma-separated list of the following types of arg
 - If optional or rest arguments are present (because otherwise this has no meaning):
  - 0 or more post arguments, which have the same form as mandatory arguments but appear after optional/rest arguments instead of before
 - 0 or 1 block argument
+
+## Mandatory and post arguments
+Mandatory and post arguments are both "mandatory" in the sense that method calls must provide these arguments, or else an exception will be raised.
+
+Simple arguments are written as just the name of the argument e.g. `arg1`.
+
+### Multiple-assignment arguments
+These are similar to a multiple-assignment statement, in that they allow a call argument to be treated as an array and its contents to be assigned to arguments nested in the multiple-assignment argument.
+
+A multiple-assignment argument is defined by at least 1 of the following nested argument elements, comma-separated and in order, written between `(` and `)`:
+- 0 or more nested mandatory arguments, which may be (in any order):
+ - Simple nested mandatory arguments
+ - Multiple-assignment nested mandatory arguments
+- 0 or 1 nested rest argument, which may be:
+ - A regular nested rest argument, which is written as an argument name prefixed by `*` (e.g. `*rest`)
+ - An anonymous nested rest argument, which is written as `*`
+- If a rest argument is present
+ - 0 or more nested post arguments, which have the same form as nested mandatory arguments
+
+Nested multiple-assignment arguments have the same form as multiple-assignment arguments.
+
+A call argument is applied to a multiple-assignment argument as follows:
+- Convert to Array if necessary:
+ - If the call argument is already an Array or an instance of a subclass of Array, OK
+ - Otherwise, conversion to an Array is attempted by calling the `to_ary` method on the call argument
+    - If the `to_a` method call fails to resolve or returns `nil`, the conversion has failed
+    - If the returned object from `to_a` is not a subclass of Array, an exception is thrown
+    - Otherwise, OK
+ - If the conversion failed (without throwing an exception), then the conversion is effected by creating a new array of 1 element, which is the call argument
+- The contents of the call argument array are assigned to:
+ - nested mandatory arguments, from left to right, then
+ - nested post arguments, from left to right
+ - if there are fewer elements in the array than there are mandatory/post arguments, the unset arguments are set to `nil`
+- Any remaining arguments are:
+ - ignored, if there is no rest argument or an anonymous rest argument
+ - otherwise, compiled into an array which is assigned to the rest argument
+- If there is a regular rest argument and no array elements to assign to it, it is assigned an empty array
+- If there are nested multiple-assignment arguments in mandatory or post, this array conversion and assignment process is repeated for them
+
+For an illustrative example, we'll define the following method with 4 multiple-assignment arguments:
+
+    def test_multiple_assignment (
+        (a1, a2, a3, *a4, a5, a6, a7), # nested multiple assignment 1
+        (b1, *, b2),                   # nested multiple assignment 2
+        (c1, (c2, *c3, c4), c5),       # nested multiple assignment 3
+        (d1, d2, d3, d4, d5, d6, d7)   # nested multiple assignment 4
+    )
+      ...
+    end
+
+Then we'll pass the same array to all 4 arguments and see what happens:
+
+    a = [1,
+         [2,
+          [3, 4],
+          5,
+          6],
+         7,
+         8,
+         9]
+    test_multiple_assignment a, a, a, a
+
+The result is as follows:
+
+    # (a1, a2, a3, *a4, a5, a6, a7) - array only has 6 elements so a7 left nil and a4 empty array
+    a1: 1
+    a2: [2, [3, 4], 5, 6]
+    a3: 7
+    a4: []
+    a5: 8
+    a6: 9
+    a7: nil
+
+    # (b1, *, b2) - first and last elements of array assigned
+    b1: 1
+    b2: 9
+
+    # (c1, (c2, *c3, c4), c5) - second element of the array is expanded, with its first and last elements going to c2 and c4, and the rest as a new array in c3
+    c1: 1
+    c2: 2
+    c3: [[3, 4], 5]
+    c4: 6
+    c5: 7
+
+    # (d1, d2, d3, d4, d5, d6, d7) - elements populated left to right with and d6 and d7 left nil
+    d1: 1
+    d2: [2, [3, 4], 5, 6]
+    d3: 7
+    d4: 8
+    d5: 9
+    d6: nil
+    d7: nil
 
 # Visibility
 Methods have one of 3 visibilities - public, protected or private. Ruby's visibilities are quite different than e.g. Java's.
