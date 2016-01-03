@@ -207,7 +207,7 @@ Then we'll pass the same array to all 4 arguments and see what happens:
 
 The result is as follows:
 
-    # (a1, a2, a3, *a4, a5, a6, a7) - array only has 6 elements so a7 left nil and a4 empty array
+    # (a1, a2, a3, *a4, a5, a6, a7) - array only has 5 elements so a7 left nil and a4 empty array
     a1: 1
     a2: [2, [3, 4], 5, 6]
     a3: 7
