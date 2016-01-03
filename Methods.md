@@ -129,6 +129,27 @@ The *block argument* of method calls is a mechanism to "unwrap" a Proc object. T
     obj.method(my_proc)             # method call with 1 regular value argument, the Proc object, but no block i.e. the method has nothing to yield to
     obj.method(my_proc, &my_proc)   # method call with 1 regular value argument, the Proc object, and a block provided indirectly by unwrapping the Proc
 
+# Method formal arguments
+Formal arguments are arguments specified in the method definition that can be accessed by the method's code. In Ruby there is no type declaration or other such information to be provided when declaring arguments (or indeed, variables or anything else) - just the argument name is declared.
+
+Formal arguments consist of a comma-separated list of the following types of arguments, in order:
+- 0 or more mandatory arguments, which may be (in any order):
+  - Simple mandatory arguments
+  - Multiple assignment mandatory arguments
+- 0 or more optional arguments
+- 0 or 1 rest argument
+- If optional or rest arguments are present (because otherwise this has no meaning):
+ - 0 or more post arguments, which have the same form as mandatory arguments but appear after optional/rest arguments instead of before
+- 0 or 1 block argument
+
+# Visibility
+Methods have one of 3 visibilities - public, protected or private. Ruby's visibilities are quite different than e.g. Java's.
+- Public methods can be called by any code
+- Protected methods can be called if the `self` in the calling code is an instance of a subclass of the class implementing the method (in other words, an object can call a protected method on another object if they both belong to the same class/module on which the method is defined)
+- Private methods can't be called by "full call" syntax - they can only be called using "function call" or "variable call" syntax where the object on which the method is called is left implicit and becomes `self`. Note that (with one exception mentioned below) a full call on self can't access private methods.
+
+Note that visibility restrictions are easily circumvented if desired, e.g by using the `Kernel.send` method.
+
 # Method call syntax - full call style
 A "full" method call, in the sense that this uses the full syntax for a method call, looks like this:
 
@@ -157,7 +178,7 @@ A method call where the object on which the method is invoked is not specified i
 Attribute set methods, operator override methods and methods whose name is a Ruby keyword can't be invoked using this syntax.
 
 # Method call syntax - variable call style
-Where a method is invoked using just the method name itself, this is called a variable call because Ruby must decide whether this is a variable reference or a method call.
+Where a method is invoked using just the method name itself, this is called a variable call because Ruby must decide whether this is a variable reference or a method call. For the purposes of visibility testing a variable call is treated as a function call.
 
     method
 
@@ -255,10 +276,7 @@ With some explicit exceptions, in Ruby's internal workings if it needs to do som
 
 For example, you can alter the `Array.new` method for different behaviour when `Array.new` is called in Ruby code. However, when Ruby code contains an array literal such as `[1, 2]`, Ruby will create this array without reference to the `Array.new` method, or any other Ruby method - the behaviour of array literals can't be altered.
 
-Blocks and block arguments
-Method call arguments
 Method formal arguments
-Visibility
 
 Undefining
 Method missing
