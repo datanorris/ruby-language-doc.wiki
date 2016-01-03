@@ -1,1 +1,1 @@
-Copyright (c) by Michael Hore, 2016.
+Ruby language reference copyright © by Michael Hore, 2016.
