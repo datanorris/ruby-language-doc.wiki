@@ -363,6 +363,33 @@ An exception exists to these rules in the `=~` match operator - if the right ope
 
 Operator usage translates into operator method calls as though using full call style syntax.
 
+# The method_missing method
+
+If a method call is made on an object and the method does not exist, Ruby still gives the object the opportunity to respond to the call by calling its `method_missing` method.
+
+`method_missing` is called with the following arguments, in order:
+1. A symbol for the name of the method which is being called
+2. The arguments which were provided to the method call
+3. If the method call included a block, this block will be passed to `method_missing`
+
+`method_missing` is expected to respond to the method and return the method's return value.
+
+If `method_missing` does not implement the method, it is expected to raise `NoMethodError`.
+
+If implementing `method_missing` on a class, Ruby core classes will expect that the following companion methods are also implemented:
+- `respond_to?` - returns a true/false value of whether the object responds to a method. Accepts 1 or 2 arguments:
+ 1. the method name symbol
+ 2. a true/false value indicating whether to include private methods - if false, respond_to? should respond false for private methods. This argument defaults to false.
+- `respond_to_missing?` - returns a true/false value of whether the object responds to a method *via method_missing*, and accepts the same arguments as `respond_to?`
+
+It is generally not necessary to implement `respond_to?` as it has good default behaviour of checking whether the method is defined on the object, and if not, delegating to `respond_to_missing?`.
+
+Here are some examples of Ruby core behaviour that depend on the correctness of this implementation:
+- Implicit conversions, such as an array conversion in a splat - expects `respond_to?` to respond accurately and `NoMethodError` to be raised if `method_missing` is called for a method that is not implemented
+- Creation of Method objects - expects `respond_to_missing?` to respond accurately in order to create method objects for methods resolved in `method_missing`
+
+When implementing `respond_to_missing?` and `method_missing`, if your class does not resolve the method call, consider calling `super` to invoke the corresponding method in the superclass. The default implementation of `respond_to_missing?` is to return `false`, and the default implementation of `method_missing` is to raise a `NoMethodError` (unless method_missing arises directly from a variable call, in which case it raises `NameError`).
+
 # Method call processing
 Here is the precise logic by which method calls are processed:
 - Caller arguments are processed into a "simple" form:
@@ -393,7 +420,7 @@ Here is the precise logic by which method calls are processed:
 - If the method is not found and the method searched for IS `method_missing`, raise an exception
 - Arguments are processed into callee's formal arguments
  - Each mandatory and post argument is assigned to a single corresponding "simple" form argument
-    - If there are a multiple assignment structures, each structure (excluding nested ones) is matched to one "simple" form argument, and the "simple" form argument is assigned to the structure using regular multiple assignment logic
+    - If there are multiple assignment structures, each structure (excluding nested ones) is matched to one "simple" form argument, and the "simple" form argument is assigned to the structure using regular multiple assignment logic
     - If there are insufficient "simple" form arguments to populate the mandatory and post arguments, an exception is raised
  - Optional formal arguments are assigned from left to right - if run out of "simple" form arguments, the remaining optional arguments are assigned their default value
  - If any remaining "simple" form arguments
@@ -412,7 +439,9 @@ With some explicit exceptions, in Ruby's internal C code (i.e. the Ruby engine c
 
 For example, you can alter the `Array.new` method for different behaviour when `Array.new` is called in Ruby code. However, when Ruby code contains an array literal such as `[1, 2]`, Ruby will create this array without reference to the `Array.new` method, or any other Ruby method - the behaviour of array literals can't be altered. Similarly, if you then call the "Hash.to_a" method on a Hash object to convert it to an array (assuming you have not altered `Hash.to_a`), it will create an array without reference to any Ruby methods.
 
-Method missing
-Security
+# Security
+
+TODO
+
 BMETHODs
 send()
