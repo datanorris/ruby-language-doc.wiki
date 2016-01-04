@@ -272,6 +272,20 @@ Methods have one of 3 visibilities - public, protected or private. Ruby's visibi
 
 Note that visibility restrictions are easily circumvented if desired, e.g by using the `Kernel.send` method.
 
+The default visibility for methods is public, however there is an API to set what the default visibility is for a class for future method definitions. Regardless of this, the default visibility for `initialize` and `initialize_copy` methods is private.
+
+A method's visibility can also be changed via API. Note that you can change the visibility of any method available to a class, including those defined in its superclasses (as an extra feature, Modules are treated as having an ultimate implicit superclass of Object). If you change a method's visibility on a subclass of the class/module where the method is defined, the visibility will be changed for the subclass, not the defining class/module. Specifically, if you set visibility on a subclass for a method that is different from the method's current visibility, a marker is set on the subclass to indicate a visibility override, and from that point the visibility defined on the subclass is independent of the class in which the method is defined.
+
+# Undefining
+In Ruby you can "undefine" a method in a class/module, which is different from removing it. It inserts a marker into the class/module saying the method is undefined, so that the method remains undefined for the class/module irrespective of whether a superclass (in any object's inheritance hierarchy) defines it. Subclasses can still override the undefine in the usual way.
+
+# Aliasing
+Methods can be "aliased" i.e. another name can be defined for the same method. When a method is aliased, any changes to the original do not affect the alias. This is useful if you want to redefine a method but keep an alias of the original implementation.
+
+Aliases have their own visibility, i.e. their visibility can be set independently of the original method. When an alias is defined it adopts the visibility of the method it is aliasing.
+
+An alias defined on a (target) class/module can be for any method defined on that class/module or its superclasses (as an extra feature, Modules are treated as having an ultimate implicit superclass of Object). If a method on a superclass is aliased, the alias is stored in the targeted class, not the superclass.
+
 # Method call syntax - full call style
 A "full" method call, in the sense that this uses the full syntax for a method call, looks like this:
 
@@ -398,6 +412,7 @@ With some explicit exceptions, in Ruby's internal C code (i.e. the Ruby engine c
 
 For example, you can alter the `Array.new` method for different behaviour when `Array.new` is called in Ruby code. However, when Ruby code contains an array literal such as `[1, 2]`, Ruby will create this array without reference to the `Array.new` method, or any other Ruby method - the behaviour of array literals can't be altered. Similarly, if you then call the "Hash.to_a" method on a Hash object to convert it to an array (assuming you have not altered `Hash.to_a`), it will create an array without reference to any Ruby methods.
 
-Undefining
 Method missing
+Security
+BMETHODs
 send()
