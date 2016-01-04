@@ -388,7 +388,9 @@ Here are some examples of Ruby core behaviour that depend on the correctness of 
 - Implicit conversions, such as an array conversion in a splat - expects `respond_to?` to respond accurately and `NoMethodError` to be raised if `method_missing` is called for a method that is not implemented
 - Creation of Method objects - expects `respond_to_missing?` to respond accurately in order to create method objects for methods resolved in `method_missing`
 
-When implementing `respond_to_missing?` and `method_missing`, if your class does not resolve the method call, consider calling `super` to invoke the corresponding method in the superclass. The default implementation of `respond_to_missing?` is to return `false`, and the default implementation of `method_missing` is to raise a `NoMethodError` (unless method_missing arises directly from a variable call, in which case it raises `NameError`).
+When implementing `respond_to_missing?` and `method_missing`, if your class does not resolve the method call, consider calling `super` to invoke the corresponding method in the superclass, so the superclass has the opportunity to resolve the call. The default implementation of `respond_to_missing?` is to return `false`, and the default implementation of `method_missing` is to raise a `NoMethodError` (unless method_missing arises directly from a variable call, in which case it raises `NameError`).
+
+In Ruby core functionality, it does not appear to be possible to implement different behaviour for public and private methods in `method_missing` - it has no way of knowing with what visibility credentials the method was called. However, a Ruby C extension could theoretically provide a mechanism for this.
 
 # Method call processing
 Here is the precise logic by which method calls are processed:
