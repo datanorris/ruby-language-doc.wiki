@@ -6,7 +6,7 @@ In Ruby syntax, there are 3 basic types of "units of code" i.e. chunks of code t
 A block is a bit like an anonymous method - it's a chunk of code which accepts method-like arguments and returns a value, but it doesn't have a name and is not defined on a class. However, there are some important differences.
 
 Key characteristics of blocks:
- - A block is not a Ruby value - it's not an Object, it can't be assigned to a variable, can't be used as an operand for operators, can't be passed to methods as a regular value argument etc. Rather, a block is intrinsically a part of the syntax and mechanics of a method call
+ - A block is not a Ruby value - it's not an Object, it can't be assigned to a variable, can't be used as an operand for operators, can't be passed to methods as a regular value argument etc. Rather, a block is intrinsically a part of the syntax and mechanics of a method call - a block is passed to a method in a call, and the method can execute the block if and as many times as it chooses
  - If you wish to treat the block as an object, it is possible to do so - a block can be wrapped in an instance of the Proc class (i.e. a Proc) e.g. via a block formal argument
    - A block within a Proc can be invoked by using the Proc's `call` method
  - A Proc can be unwrapped again into a block passed to a method via a block call argument
@@ -27,7 +27,7 @@ A Proc is an instance of the Proc class, whose purpose is to wrap a Block inside
 
 A block with lambda flag set is typically created by:
  - the `lambda` method, which accepts a block and returns a Proc with that block and its lambda flag set e.g .`lambda { |arg| puts arg }`
- - equivalently, you can use the `->` lambda expression syntax e.g. `-> (arg) { puts arg }`. Technically, this is a 4th type of unit of code possible in the Ruby syntax, however its more useful to think of this as syntax shorthand for the `lambda` method
+ - equivalently, you can use the `->` lambda expression syntax e.g. `-> (arg) { puts arg }`. Technically, this is a 4th type of unit of code possible in the Ruby syntax, and there are some slight differences due to this (alterations to the `lambda` method don't affect lambda expressions, and there are some differences in the formal argument syntax vs. blocks and methods), however in general its more useful to think of this as syntax shorthand for the `lambda` method
 
 A "lambda" is a little tricky to define:
 - Normally, a "lambda" refers to a Proc created on a block with lambda flag set, however:
