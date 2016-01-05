@@ -444,6 +444,3 @@ For example, you can alter the `Array.new` method for different behaviour when `
 # Security
 
 TODO
-
-BMETHODs
-send()
