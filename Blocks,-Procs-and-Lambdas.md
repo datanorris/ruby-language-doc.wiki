@@ -59,7 +59,7 @@ Lambda expressions have a slightly different syntax:
         -> argument_spec { block_code }
         -> ( argument_spec ) { block_code }
         -> ( argument_spec; block_vars ) { block_code }
-        -> ( block_vars ) { block_code }
+        -> ( ; block_vars ) { block_code }
         -> do block_code end # all of the above options are available with "do ... end"
 
 ## Formal arguments
