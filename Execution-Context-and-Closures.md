@@ -12,7 +12,7 @@ The local variable context defines the list of local variables that are availabl
 
 Specifically, the local variable context contains:
 - Local variables
-- Method/block formal arguments
+- Method formal arguments
 - The block passed in to the currently running method call, if any
 - Some hidden "special variables":
  - The current local value of `$_` (i.e. last line read e.g. by `gets`)
@@ -27,18 +27,59 @@ Specifically, the local variable context contains:
 A unit of code's local variable context is recreated anew each time the unit of code is invoked (e.g. a method called twice will have two separate "instances" of its local variable context), so therefore local variables are unique to one invocation of the unit of code.
 
 Local variable contexts are defined by the following code structures:
- - `def` statements, defining methods
- - `class` statements, defining classes
- - `module` statements, defining modules
- - The ruby source file (called the "top" context)
+- `def` statements, defining methods
+- `class` statements, defining classes
+- `module` statements, defining modules
+- The ruby source file (called the "top" context)
 
 All code contained within a `def`, `class` or `module` statement shares the same local variable context, except for nested `def`, `class` or `module` statements.
 
 Ruby code that is not within one of these statements has access to the top local variable context associated with its source file.
 
-## dynamic variable context stack
+## Dynamic variable context stack
+Local variable contexts can also have sub-contexts attached to them, called dynamic variable contexts. These function as an extra context added on to the local variable context for certain portions of code.
 
-## closures
+Dynamic variable contexts contain:
+- Local variables
+- Lambda expression and block formal arguments
+
+Dynamic variable contexts are defined by the following structures:
+- Lambda expressions and blocks
+
+Code within one of these structures can access the dynamic variable context defined by that structure, as well as dynamic variable contexts defined by other structures that it is nested within, from inner to outer, up until the structure defining the local variable context - this is the dynamic variable context "stack" that the code can access. Code in dynamic variable contexts can also access the local variable context.
+
+Examples:
+
+    v = 3 # the local variable context "v"
+
+    p = proc { v = 5 }       # the same "v" here, gets altered
+    p = proc { |v| v = 5 }   # a new "v" formal argument in dynamic context, no impact on the "v" in the local context
+    p = proc { |; v| v = 5 } # a new "v" block variable in dynamic context, no impact on the "v" in the local context
+
+## Closures
+Note that blocks and lambda expressions have access to local variables defined outside of them. Procs created from blocks/lambdas actually form "closures" over their execution context - in particular for local and dynamic contexts defined outside the block/lambda that it can access, these contexts will be preserved even after the code invocation that created them has finished, if there exists at least one Proc that can access them.
+
+    def testClosure val
+      [ proc { val += 1 },
+        proc { val -= 1 },
+        proc { puts val } ]
+    end
+
+    p1inc, p1dec, p1print = testClosure 10
+    p2inc, p2dec, p2print = testClosure 30
+
+    p1inc.()
+    p1inc.()
+    p1inc.()
+    p1print.()
+    p1dec.()
+    p1print.()
+    p2dec.()
+    p2dec.()
+    p2dec.()
+    p2print.()
+    p2inc.()
+    p2print.()
 
 # Dynamic execution context
 self
