@@ -81,15 +81,46 @@ Note that blocks and lambda expressions have access to local variables defined o
     p2inc.()
     p2print.()
 
-# Dynamic execution context
-self
+# Self
+The self object is accessed through the keyword `self` and has approximately usual meaning.
 
-# Lexical execution context
+Self is defined by the following structures
+- `def` statements, defining methods - `self` is the object on which the method is invoked
+- `class` statements, defining classes - `self` is the class being defined
+- `module` statements, defining modules - `self` is the module being defined
+- The ruby sourcefile ("top" context)
+
+All code contained within a `def`, `class` or `module` statement shares the same `self` (for a single invocation of said code, at least), except for nested `def`, `class` or `module` statements.
+
+Code in the top context all shares a single common object for `self`, maintained by Ruby internally. The object is an instance of Object with an override of the "to_s" method in its singleton class.
+
+If a source file is loaded with the "wrap=true" option, the top context of that source file is a clone (at the time of loading) of the VM-global top self object, rather than the object itself.
+
+# Class reference stack
+Each point of code has a stack of classes in scope for it corresponding to the code structures it is nested within. There is also a visibility flag indicating whether methods and attributes should be created as public, protected, private or modfunc.
+
+Class references are pushed onto the stack by the following structures.
+- `def` statements, defining methods
+- `class` statements, defining classes
+- `module` statements, defining modules
+- The ruby sourcefile ("top" context)
+
+Class references can also be pushed onto the stack by APIs designed to run a code block with an altered class reference stack:
+- `module_exec`
+- `module_eval`
+- `class_exec`
+- `class_eval`
+- `instance_exec`
+- `instance_eval`
+
+`def`, `class` and `module` statements push the class on which they're operating onto the stack. The top context has Object. If a source file is loaded with wrap=true, its top context will also have pushed an instance of Module which has been included in the context's `self`'s singleton class.
+
+There are 3 execution contexts that come from the class reference stack. All of them access the innermost class matching certain criteria - they differ by their criteria.
+- class base
+- constant base
+- class variable base
 
 method and method's class
-class reference stack
-class base (including cref base)
-constant base
-class variable base
 
 Binding object
+Eval/exec
