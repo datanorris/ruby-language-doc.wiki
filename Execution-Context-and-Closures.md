@@ -96,16 +96,20 @@ Code in the top context all shares a single common object for `self`, maintained
 
 If a source file is loaded with the "wrap=true" option, the top context of that source file is a clone (at the time of loading) of the VM-global top self object, rather than the object itself.
 
-# Class reference stack
-Each point of code has a stack of classes in scope for it corresponding to the code structures it is nested within. There is also a visibility flag indicating whether methods and attributes should be created as public, protected, private or modfunc.
+The self object is the target for:
+- Method calls which have not specified a target
+- Instance variables
 
-Class references are pushed onto the stack by the following structures.
+# Class reference stack
+Each point of code has a stack of classes/modules in scope for it corresponding to the code structures it is nested within. There is also a visibility mode flag indicating whether methods should be created as public, protected, private or "modfunc".
+
+Classes/modules are pushed onto the stack by the following structures.
 - `def` statements, defining methods
 - `class` statements, defining classes
 - `module` statements, defining modules
 - The ruby sourcefile ("top" context)
 
-Class references can also be pushed onto the stack by APIs designed to run a code block with an altered class reference stack:
+Classes/modules can also be pushed onto the stack by APIs designed to run a code block with an altered class reference stack:
 - `module_exec`
 - `module_eval`
 - `class_exec`
@@ -113,14 +117,32 @@ Class references can also be pushed onto the stack by APIs designed to run a cod
 - `instance_exec`
 - `instance_eval`
 
-`def`, `class` and `module` statements push the class on which they're operating onto the stack. The top context has Object. If a source file is loaded with wrap=true, its top context will also have pushed an instance of Module which has been included in the context's `self`'s singleton class.
+`def`, `class` and `module` statements push the class/module on which they're operating onto the stack. The top context has Object. If a source file is loaded with wrap=true, its top context will also have pushed an instance of Module which has been included in the context's `self`'s singleton class.
 
-There are 3 execution contexts that come from the class reference stack. All of them access the innermost class matching certain criteria - they differ by their criteria.
-- class base
-- constant base
-- class variable base
+When a class is pushed onto the stack by one of these options, a new visibility flag is pushed on as well defaulting to "public".
 
-method and method's class
+There are 4 execution contexts that come from the class reference stack. All of them access the innermost class matching certain criteria - they differ by their criteria.
+- Class base - skips any `nil` classes pushed on the stack (when `instance_eval` or `instance_exec` is invoked on an immediate value e.g. a Fixnum, `nil` is pushed on because immediate values can't have singleton classes). This is the target used for:
+ - `alias`, `undef` statements, operating on methods
+ - `def` statement, defining methods (excluding singleton method form)
+   - Note this will not skip `nil` - `def` will fail if `nil` is innermost on the stack
+ - The default (`Kernel`) implementation of `autoload` and `autoload?` methods
+- Constant base - as with class base, but skipping any classes pushed on the stack by an eval/exec method invoked with a block (but not one invoked with a string) - therefore the constant (and class variable) base of blocks can't be altered even by eval/exec methods. This is the target used for:
+ - Setting non-explicitly-namespaced constants
+ - Getting and, if necessary, setting constants for non-explicitly-namespaced classes/modules being defined by `class` or `module` statement
+ - This is also part of the search algorithm for getting non-explicitly-namespaced constants
+- Class variable base - as with constant base, but skipping any singleton classes on the stack. This is the target used for:
+ - Getting and setting class variables
+- Visibility context - the innermost visibility flag on the stack. Used for:
+ - `def` statements (excluding singleton method form) - determines if the method will be created public, protected or private. If the visibility is "modfunc", it will create the method as private on the target class and also as public on the singleton class of the target class.
+ - `attr`, `attr_reader`, `attr_writer`, `attr_accessor` methods - determines if the methods will be created public, protected or private. If the visibility is "modfunc" this is the same as "private".
 
-Binding object
-Eval/exec
+# Method context
+A running invocation of a point of Ruby code may have a method context, which specifies the running method and the class/module in which the method is defined. This is true for methods created by the `def` statement and by APIs such as the `define_method` method.
+
+The method context is used for:
+- Reporting running method and class e.g. for exception backtraces, `__callee__` method
+- The `super` statement, in order to determine the method and class whose superclass implementation needs to be invoked
+
+# The Binding class
+Binding objects can be created at any point and encapsulate all of the execution contexts described here. They can be used to evaluate a string as Ruby code under the Binding's contexts.
