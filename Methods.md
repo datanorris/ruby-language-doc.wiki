@@ -386,7 +386,8 @@ It is generally not necessary to implement `respond_to?` as it has good default 
 
 Here are some examples of Ruby core behaviour that depend on the correctness of this implementation:
 - Implicit conversions, such as an array conversion in a splat - treats `respond_to?` as canonical for whether an object responds to a method, and expects `method_missing` to raise `NoMethodError` if called for a method where `respond_to?` is false
-- Creation of Method objects - calls `respond_to_missing?` to determine whether an object can resolve a method via `method_missing`
+- Creation of Method objects - may call `respond_to_missing?` to determine whether an object can resolve a method via `method_missing`
+- The `defined?` statement, which can query whether a method is defined on an object - similarly may call `respond_to_missing?`
 
 When implementing `respond_to_missing?` and `method_missing`, if your class does not resolve the method call, consider calling `super` to invoke the corresponding method in the superclass, so the superclass has the opportunity to resolve the call. The default implementation of `respond_to_missing?` is to return `false`, and the default implementation of `method_missing` is to raise a `NoMethodError` (unless method_missing arises directly from a variable call, in which case it raises `NameError`).
 
