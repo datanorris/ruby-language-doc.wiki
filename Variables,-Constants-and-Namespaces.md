@@ -163,12 +163,30 @@ Note that for `const_missing` there is no analog to the `respond_to?` mechanisms
 
 ## Resolving explicitly-namespaced constants
 
+Ruby will search the target (explicitly named) class/module and then each of its superclasses in turn for the constant requested.
+- If it is found but marked private, an exception is raised
+- If it is found but marked for autoload, autoloading will be tried
+
+If the constant is not found, Ruby will call `const_missing` on the target class/module and return its value.
+
 ## Resolving implicitly-namespaced constants
+
+Ruby will search for the constant in the following classes/modules (in order):
+- Each class/module in the class reference stack which is eligible to be a constant base, except for the top class on the stack (which is Object), without searching superclasses (from the current constant base context upwards)
+- A target class/module is selected for further searching - whichever is the innermost class/module on the class reference stack of the following categories.
+ - The constant base, or
+ - If `nil` is pushed on by running `instance_eval` on a string (as opposed to a block), which happens when `instance_eval` is executed with an immediate object as self, then the class of `self`
+- The target class/module will be searched, including each of its superclasses in turn
+ - If it is a module, it will be treated as having an implicit superclass of Object
+- If the constant is still not found, Ruby will call `const_missing` on the target class/module and return its value
+
+If at any point in this search a constant is found which is marked for autoload, autoloading will be tried.
 
 ## Resolving the class/module statement constant
 
 ## Querying whether a constant is defined
 Note ev_const differs from const_defined here
+
 
 "Search algorithm used for getting non-explicitly-namespaced constants
 in params:
@@ -176,7 +194,6 @@ in params:
  - orig_klass (scope of constant, Qnil means current scope)
  - id
  - is_defined (1 if only checking definedness)
-if orig_klass provided, vm_check_if_namespace() and return rb_public_const_(defined|get)_from()
 search ""_of"" style on const-base-worthy classes in cref hierarchy, except for top cref (Object):
  - Loop up from vm_get_cref() searching for a non-null cref->nc_clss which is not PUSHED_BY_EVAL - except not looking in the top cref
  - Try getting the const by RCLASS_CONST_TBL()/st_lookup
