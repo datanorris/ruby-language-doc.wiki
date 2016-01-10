@@ -120,14 +120,17 @@ As mentioned above, the root of the namespace hierarchy is effectively the Objec
 - The constant reference resolving algorithms will generally search on superclasses too, so if the Object class is searched its superclasses will be searched as well
 
 ## Rules for modifying existing constants
-Ruby makes some attempt to ensure that constants are really constant, and never altered. The following will produce compile time errors:
+Ruby makes some attempt to ensure that constants are really constant, and never altered. However, it doesn't really work, because the Ruby language does not have enough static declaration for proper strict constant management to be possible.
+
+The following will produce compile time errors:
 - Assigning to an explicitly namespaced constant via a complex assignment operator (e.g. `+=`, or even `||=`) because by definition this alters an existing constant
-- Assigning to a constant in code inside a `def` statement, unless that code is further nested inside a `class` statement
+- Assigning to a constant in code inside a `def` method definition statement (presumably because methods are expected to run multiple times and therefore constant assignments are likely to alter existing constants), unless:
+ - That constant assignment is further nested inside a `class` statement defining a singleton class (presumably to support methods which create singleton classes on objects and assign constants to them)
 
 Therefore you can still alter a constant:
 - with a complex assignment operator as long as the constant is implicitly namespaced (this could be considered a bug)
 - in a top, class statement or module statement context as long as you're not using a complex assignment operator
-- inside a `def` statement as long as you further nest it in a `class` statement
+- inside a `def` statement as long as you further nest it in a `class` statement, or perhaps use one of the `eval` APIs
 - with APIs that set constants
 
 At runtime, altering a constant will cause Ruby to issue a warning.
