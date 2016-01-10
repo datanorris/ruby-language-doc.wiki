@@ -100,9 +100,87 @@ While a global variable is being traced, you can't redefine it as an alias.
 When direct gets in Ruby code are done on the global virtual variables $&, &\`, $', $+ or a backreference (e.g. $1), Ruby actually does not parse these as global variable references, they are compiled directly into the operations that they represent (i.e. accessing the relevant value from the local variable context). This means that, while you can alias-redefine these global variables, in Ruby code gets the alias will not be honoured. Sets to these global variables will cause a compile-time error.
 
 # Constants
-Constants - fairly different to other languages, these are variables that are intended to be set once and then not changed, but this is not really enforced. They are attached to a class or module and generally accessible to any code that can access that class or module. Note that classes and modules themselves are merely objects usually stored in constants, and thus arises Ruby's one and only concept of namespace, through constants in classes and modules stored in constants attached to other classes and modules.
+Constants have some differences to other languages. These are variables generally intended to be set once and then not changed, but this is not really enforced. They are attached to a class or module and, if public, accessible to any code that can access that class or module.
 
-- private
-- const_missing
-- namespaces
-- rules for modifying
+## Referencing constants and their namespaces
+
+Classes and modules themselves are objects usually stored in constants, which are stored in other classes and modules. Thus arises Ruby's one and only concept of a namespace hierarchy. A reference such as `::Ont::Person::FEMALE` means the constant FEMALE in the Person class/module which is a constant inside the Ont class/module which as constant inside the Object class.
+
+There are 3 ways a constant can be referred to:
+- `MYCONST` - an implicitly namespaced constant reference
+- `<value>::MYCONST` - an explicitly namespaced constant reference on the value provided. The value can be any Ruby expression but must resolve to a class or module.
+ - Note that the `::` operator used in this way is actually very similar to the `.` operator used to reference methods, and `::` can be used to call methods as well. The only difference is that `.` can only reference methods, whereas `::` will be interpreted as referencing a constant instead of a method if it's referencing an identifier that begins with an uppercase letter and is otherwise a valid constant name (but could still be a constant and/or a method), and it isn't obviously a method call (i.e. it isn't followed by arguments or a block)
+- ::MYCONST - an explicitly namespaced constant reference on the "root namespace" i.e. the Object class. Which Object class in what namespace? The "one true" Object class which is the common ancestor class of (almost) all other classes in Ruby.
+
+As mentioned above, the root of the namespace hierarchy is effectively the Object class. This is a simplification because the rules for resolving constant references are a fairly complex, and Object itself has superclasses (e.g. the BasicObject class and the mixed-in Kernel module), however this simplification is generally effective because:
+- The `::MYCONST` root namespace reference, which operates on the Object class
+- The most fundamental classes in Ruby, `BasicObject`, `Object`, `Class` and `Module` are all stored as constants on the Object class (although `BasicObject` is also stored as a constant on itself)
+- Almost all other core Ruby classes are stored as constants on the Object class. When we talk about Ruby classes just by name e.g. `Array`, we are generally talking about the Array class stored in Object (i.e. `::Array`) unless explicitly stated otherwise.
+- Constant references in a top context (i.e. not nested inside a class or module statement) generally resolve to the Object class
+- The constant reference resolving algorithms will generally search on superclasses too, so if the Object class is searched its superclasses will be searched as well
+
+## Rules for modifying existing constants
+Ruby makes some attempt to ensure that constants are really constant, and never altered. The following will produce compile time errors:
+- Assigning to an explicitly namespaced constant via a complex assignment operator (e.g. `+=`, or even `||=`) because by definition this alters an existing constant
+- Assigning to a constant in code inside a `def` statement, unless that code is further nested inside a `class` statement
+
+Therefore you can still alter a constant:
+- with a complex assignment operator as long as the constant is implicitly namespaced (this could be considered a bug)
+- in a top, class statement or module statement context as long as you're not using a complex assignment operator
+- inside a `def` statement as long as you further nest it in a `class` statement
+- with APIs that set constants
+
+At runtime, altering a constant will cause Ruby to issue a warning.
+
+## Constant visibility
+
+## Autoloading
+
+## The const_missing method
+
+## Resolving explicitly-namespaced constants
+
+## Resolving implicitly-namespaced constants
+
+## Resolving the class/module statement constant
+
+"Search algorithm used for getting non-explicitly-namespaced constants
+in params:
+ - iseq (seems to be cfp->iseq)
+ - orig_klass (scope of constant, Qnil means current scope)
+ - id
+ - is_defined (1 if only checking definedness)
+if orig_klass provided, vm_check_if_namespace() and return rb_public_const_(defined|get)_from()
+search ""_of"" style on const-base-worthy classes in cref hierarchy, except for top cref (Object):
+ - Loop up from vm_get_cref() searching for a non-null cref->nc_clss which is not PUSHED_BY_EVAL - except not looking in the top cref
+ - Try getting the const by RCLASS_CONST_TBL()/st_lookup
+ - If found but its Qundef, return 1 if is_defined, otherwise rb_autoload_load() and try again (if it's still Qundef afterwards, exit the loop)
+ - If found and not Qundef, return 1 or val depending on is_defined
+Otherwise look for const (with full superclass search) in vm_get_cref()->nd_clss if present, otherwise CLASS_OF(cfp->self)
+ - return rb_const_(defined|get)()"
+
+"Main logic to get a const value. In params:
+ - klass, id
+ - exclude - if true rb_warn if klass is a class and const is on Object, and if klass is a module don't search on Object
+ - recurse - walk up the inheritance tree
+ - visibility - if true raise error if accessing a private constant
+If ecurse, walk up the inheritance tree from klass, otherwise just look at klass:
+ - if class.consts[id] exists
+   - if visibility flagged and ->flag == CONST_PRIVATE, raise error
+   - if Qundef, rb_autoload_load() and retry. If on retry the value is still Qundef, exit loop
+   - if exclude flagged and we are looking at rb_cObject, and klass != rb_cObject, rb_warn()
+   - return value
+if !exclude and klass is a module, and we haven't tried this already, restart searching on rb_cObject (including superclasses)
+value = const_missing()
+rb_vm_inc_const_missing_count()
+return value"
+
+ - 0, 3 (class Foo::Bar or class Bar)
+   - if super is nil, make it Object
+   - vm_check_if_namespace(cbase)
+   - find the class: rb_autoload_load(cbase, id), klass = rb_(define_type == 0 ? public : "")_const_get_at(vm_search_const_defined_class(cbase, id), id)
+   - if not a T_CLASS, raise exception
+   - if super is not Object and not rb_class_real(RCLASS_SUPER(klass)) , raise exception
+   - if klass not found, create with rb_define_class_id(), rb_set_class_path_string(), rb_const_set(cbase, id, klass), rb_class_inherited()
+
+
