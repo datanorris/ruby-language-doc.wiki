@@ -136,16 +136,39 @@ Therefore you can still alter a constant:
 At runtime, altering a constant will cause Ruby to issue a warning.
 
 ## Constant visibility
+Similar to methods, if a constant is marked private, it can't be referenced by an explicitly namespaced constant reference - it must be implicit or through APIs.
+
+All constants are created as public, but they can be set to private afterwards.
 
 ## Autoloading
+Autoloading is a feature whereby Ruby can be instructed that if something tries to get the value of a some particular constant which doesn't exist, on some particular class/module, Ruby is to load and run some particular file (either a Ruby source file or a Ruby C extension) in the expectation that this file will set the value of the constant.
+
+When a constant resolving algorithm locates on some class/module an eligible constant which doesn't currently exist, but is marked for autoloading, the following will happen:
+- It will determine that the constant in fact doesn't exist on this class, and continue searching, if:
+ - The associated file was already loaded successfully, according to C APIs associated with `require` and `$LOADED_FEATURES` (i.e. the file did not raise up an exception while loading) - if the file was loaded successfully, and the constant still doesn't exist, the autoload obviously didn't succeed in assigning the constant
+ - The associated file is currently in the process of being loaded, and the code which has attempted to access the constant is in the same Ruby sourcefile as the one being loaded - so the file has a circular reference to the constant it is meant to be creating
+- Otherwise, it will attempt to load the file via the C API equivalent of the `require` method. Note that this means if the file is already in the process of being loaded (e.g. on another thread), it will wait for the file to complete loading before proceeding
+- It will then check again to see if the constant now exists. If it still doesn't exist (and is still therefore marked for autoloading), it will give up and continue searching for the constant elsewhere
+
+Once an autoload flag has been set, it is only removed if the constant is assigned to, or the constant is removed (via API).
+
+TODO - clarify this
 
 ## The const_missing method
+Similar to `method_missing`, constant gets, if they can't be resolved directly (including via autoloading), will invoke the `const_missing` method on the target class. `const_missing` is provided 1 argument, which is the constant's name in symbol form, and is expected to return the constant's value.
+
+The default implementation of `const_missing` is to raise a NameError exception.
+
+Note that for `const_missing` there is no analog to the `respond_to?` mechanisms associated with `method_missing`, which a class is expected to implement in order to declare whether it implements methods via `method_missing`. Also, `const_missing` has no bearing on constant sets.
 
 ## Resolving explicitly-namespaced constants
 
 ## Resolving implicitly-namespaced constants
 
 ## Resolving the class/module statement constant
+
+## Querying whether a constant is defined
+Note ev_const differs from const_defined here
 
 "Search algorithm used for getting non-explicitly-namespaced constants
 in params:
@@ -185,5 +208,4 @@ return value"
    - if not a T_CLASS, raise exception
    - if super is not Object and not rb_class_real(RCLASS_SUPER(klass)) , raise exception
    - if klass not found, create with rb_define_class_id(), rb_set_class_path_string(), rb_const_set(cbase, id, klass), rb_class_inherited()
-
 
