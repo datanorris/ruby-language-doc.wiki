@@ -162,16 +162,17 @@ The default implementation of `const_missing` is to raise a NameError exception.
 Note that for `const_missing` there is no analog to the `respond_to?` mechanisms associated with `method_missing`, which a class is expected to implement in order to declare whether it implements methods via `method_missing`. Also, `const_missing` has no bearing on constant sets.
 
 ## Resolving explicitly-namespaced constants
+For a constant set, Ruby will set the constant on the target (explicitly provided) class/module.
 
-Ruby will search the target (explicitly named) class/module and then each of its superclasses in turn for the constant requested.
+For a constant get, Ruby will search the target class/module and then each of its superclasses in turn for the constant requested.
 - If it is found but marked private, an exception is raised
 - If it is found but marked for autoload, autoloading will be tried
-
-If the constant is not found, Ruby will call `const_missing` on the target class/module and return its value.
+- If the constant is not found anywhere, Ruby will call `const_missing` on the target class/module and return its value.
 
 ## Resolving implicitly-namespaced constants
+For a constant set, Ruby will set the constant on the constant base context class/module.
 
-Ruby will search for the constant in the following classes/modules (in order):
+For a constant get, Ruby will search for the constant in the following classes/modules (in order):
 - Each class/module in the class reference stack which is eligible to be a constant base, except for the top class on the stack (which is Object), without searching superclasses (from the current constant base context upwards)
 - A target class/module is selected for further searching - whichever is the innermost class/module on the class reference stack of the following categories.
  - The constant base, or
@@ -183,46 +184,32 @@ Ruby will search for the constant in the following classes/modules (in order):
 If at any point in this search a constant is found which is marked for autoload, autoloading will be tried.
 
 ## Resolving the class/module statement constant
+When defining using a `class` or `module` statement, the class/module is specified using the same constant reference syntax as with all other constant references. However, the resolving rules are different - almost the same as a constant set except for a provision allowing constants on superclasses of Objects to be treated as though they are defined on Object.
+
+If the class/module is specified using `<value>::MyClass` syntax, the <value> portion is resolved using normal rules before proceeding.
+
+Explicitly-namespaced and implicitly-namespaced references are resolved the same way, with the exception that:
+- Explicit references can only access public constants
+- For explicit references the target class/module is the value provided, and for implicit references it is the constant base context
+
+Ruby will search as follows:
+- It will test whether the class/module is already "defined" (see defined logic below), as either public or private (including for explicitly named references), on the following locations, without searching in superclasses/class reference stack/etc:
+ - The target class
+ - If not found, and the target class is the Object class, each of its superclasses in turn
+- If found, it's private, and the class was explicitly namespaced, it will raise an exception
+- If found and its marked for autoload, autoload will be tried. If autoload fails to set the constant, it will invoke `const_missing` method and use its returned value (if an exception is raised here it will not be caught).
+- If found and the object is not of appropriate type (i.e. class or module), it will raise an exception
+- If not found, it will create a new class/module object and set it as a constant on the target class/module.
+
+Note that if a superclass is declared in a `class` statement, it is a normal value and resolved using normal rules.
 
 ## Querying whether a constant is defined
-Note ev_const differs from const_defined here
+There is a mechanism for querying whether a constant is defined or not, which works slightly differently from a constant get. This is used by, for example:
+- The `class`/`module` statement rules above
+- The `defined?` statement
+- The `const_defined?` API method
 
-
-"Search algorithm used for getting non-explicitly-namespaced constants
-in params:
- - iseq (seems to be cfp->iseq)
- - orig_klass (scope of constant, Qnil means current scope)
- - id
- - is_defined (1 if only checking definedness)
-search ""_of"" style on const-base-worthy classes in cref hierarchy, except for top cref (Object):
- - Loop up from vm_get_cref() searching for a non-null cref->nc_clss which is not PUSHED_BY_EVAL - except not looking in the top cref
- - Try getting the const by RCLASS_CONST_TBL()/st_lookup
- - If found but its Qundef, return 1 if is_defined, otherwise rb_autoload_load() and try again (if it's still Qundef afterwards, exit the loop)
- - If found and not Qundef, return 1 or val depending on is_defined
-Otherwise look for const (with full superclass search) in vm_get_cref()->nd_clss if present, otherwise CLASS_OF(cfp->self)
- - return rb_const_(defined|get)()"
-
-"Main logic to get a const value. In params:
- - klass, id
- - exclude - if true rb_warn if klass is a class and const is on Object, and if klass is a module don't search on Object
- - recurse - walk up the inheritance tree
- - visibility - if true raise error if accessing a private constant
-If ecurse, walk up the inheritance tree from klass, otherwise just look at klass:
- - if class.consts[id] exists
-   - if visibility flagged and ->flag == CONST_PRIVATE, raise error
-   - if Qundef, rb_autoload_load() and retry. If on retry the value is still Qundef, exit loop
-   - if exclude flagged and we are looking at rb_cObject, and klass != rb_cObject, rb_warn()
-   - return value
-if !exclude and klass is a module, and we haven't tried this already, restart searching on rb_cObject (including superclasses)
-value = const_missing()
-rb_vm_inc_const_missing_count()
-return value"
-
- - 0, 3 (class Foo::Bar or class Bar)
-   - if super is nil, make it Object
-   - vm_check_if_namespace(cbase)
-   - find the class: rb_autoload_load(cbase, id), klass = rb_(define_type == 0 ? public : "")_const_get_at(vm_search_const_defined_class(cbase, id), id)
-   - if not a T_CLASS, raise exception
-   - if super is not Object and not rb_class_real(RCLASS_SUPER(klass)) , raise exception
-   - if klass not found, create with rb_define_class_id(), rb_set_class_path_string(), rb_const_set(cbase, id, klass), rb_class_inherited()
-
+The query returns `true` if the constant is defined and `false` if it is not. The search procedure is the same as for a constant get except:
+- If querying for public only, and a private constant is found, it will return `false`
+- If a constant is eligible for autoload, it will return `true` unless its associated file has already been successfully loaded, in which case it'll return `false`. It will not attempt the autoload.
+- It will not invoke `const_missing`
