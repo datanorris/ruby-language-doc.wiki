@@ -99,6 +99,8 @@ While a global variable is being traced, you can't redefine it as an alias.
 ## A small note on regular expression global variables
 When direct gets in Ruby code are done on the global virtual variables $&, &\`, $', $+ or a backreference (e.g. $1), Ruby actually does not parse these as global variable references, they are compiled directly into the operations that they represent (i.e. accessing the relevant value from the local variable context). This means that, while you can alias-redefine these global variables, in Ruby code gets the alias will not be honoured. Sets to these global variables will cause a compile-time error.
 
+Also note that backreferences such as `$1` are not in any sense true global variables, they're more of a syntax shortcut. You can't create aliases of them, and the `global_variables` method can't report on whether they exist since there is in concept an infinite number of them (although `global_variables` will "pretend" by reporting the existence of `$1` through to `$9`)
+
 # Constants
 Constants have some differences to other languages. These are variables generally intended to be set once and then not changed, but this is not really enforced. They are attached to a class or module and, if public, accessible to any code that can access that class or module.
 
