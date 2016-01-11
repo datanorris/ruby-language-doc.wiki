@@ -75,7 +75,7 @@ Class variable sets are resolved in the exact same way, except that if no class 
 # Global variables
 Global variables, as with other languages, are global to a running Ruby program.
 
-Global variable gets and sets are resolved straightforwardly. If a global variable set does not resolve, the global variable is created. If a global variable get does not resolve, the get will return `nil`.
+Global variable gets and sets are resolved straightforwardly. If a global variable set does not resolve, the global variable is created. If a global variable get does not resolve, the it will be created with value `nil`.
 
 It is worth knowing that internally, to the Ruby C API, global variables are not really variables - they are implemented as callbacks to arbitrary getter and setter functions which can be implemented however the C code sees fit. Internally, the following basic types of global variables can be created:
 - Value global variables: these function like regular variables. When Ruby code creates a global variable (as opposed to accessing one or setting an existing one), this is the type created.
