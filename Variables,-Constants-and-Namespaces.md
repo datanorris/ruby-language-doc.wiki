@@ -91,10 +91,14 @@ While a global variable's trace callbacks are in the process of being executed:
 - If the global variable is changed again, trace callbacks are not reinvoked
 - If any trace callbacks on the global variable are added or removed, this is deferred until all callbacks have been invoked in the current trace cycle
 
+If you create a trace on a global variable that doesn't exist, it will be created with value `nil`.
+
 ## Global variable aliasing
 Global variables can be aliased. Aliases of a single global variable share same structures, including the list of tracers.
 
 While a global variable is being traced, you can't redefine it as an alias.
+
+If you create an alias on a global variable that doesn't exist, it will be created with value `nil`.
 
 ## A small note on regular expression global variables
 When direct gets in Ruby code are done on the global virtual variables $&, &\`, $', $+ or a backreference (e.g. $1), Ruby actually does not parse these as global variable references, they are compiled directly into the operations that they represent (i.e. accessing the relevant value from the local variable context). This means that, while you can alias-redefine these global variables, in Ruby code gets the alias will not be honoured. Sets to these global variables will cause a compile-time error.
