@@ -1,0 +1,106 @@
+# Alias method/global variable
+
+    alias new_method old_method
+    alias :new_method :old_method
+    alias $new_gvar $old_gvar
+
+# Undef method
+
+    undef method_name, :method_name2, ...
+
+# If/unless
+
+  300        | k_if expr_value then compstmt if_tail k_end
+   23     | stmt modifier_if expr_value
+  301        | k_unless expr_value then compstmt opt_else k_end
+   24     | stmt modifier_unless expr_value
+
+# While/until
+
+  304        | k_while $@11 expr_value do $@12 compstmt k_end
+   25     | stmt modifier_while expr_value
+  307        | k_until $@13 expr_value do $@14 compstmt k_end
+   26     | stmt modifier_until expr_value
+
+  308        | k_case expr_value opt_terms case_body k_end
+  309        | k_case opt_terms case_body k_end
+  312        | k_for for_var keyword_in $@15 expr_value do $@16 compstmt k_end
+  314        | k_class cpath superclass @17 bodystmt k_end
+  317        | k_class tLSHFT expr @18 term @19 bodystmt k_end
+  319        | k_module cpath @20 bodystmt k_end
+  321        | k_def fname @21 f_arglist bodystmt k_end
+  324        | k_def singleton dot_or_colon $@22 fname $@23 f_arglist bodystmt k_end
+
+# Rescue
+
+   27     | stmt modifier_rescue stmt
+  419 opt_rescue: keyword_rescue exc_list exc_var then compstmt opt_rescue
+
+# Ensure
+
+  426 opt_ensure: keyword_ensure compstmt
+
+# BEGIN{}
+
+   10 top_stmt: keyword_BEGIN $@2 '{' top_compstmt '}'
+
+# END{}
+
+   28     | keyword_END '{' compstmt '}'
+
+# Begin/end
+
+  280        | k_begin @8 bodystmt k_end
+
+
+# Super
+
+   64        | keyword_super command_args
+  409            | keyword_super paren_args
+  410            | keyword_super
+
+# Yield
+
+   65        | keyword_yield command_args
+  289        | keyword_yield '(' call_args rparen
+  290        | keyword_yield '(' rparen
+  291        | keyword_yield
+
+# Return
+
+   66        | keyword_return call_args
+  288        | keyword_return
+
+# Break
+
+   67        | keyword_break call_args
+  325        | keyword_break
+
+# Next
+
+   68        | keyword_next call_args
+  326        | keyword_next
+
+# Redo
+
+  327        | keyword_redo
+
+# Retry
+
+  328        | keyword_retry
+
+# Comments
+\#
+=begin/=end
+
+# Magic comments
+
+# Special variables
+__ENCODING__
+__FILE__
+__LINE__
+self
+
+# Embedded data
+
+__END__
