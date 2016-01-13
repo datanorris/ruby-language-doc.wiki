@@ -25,6 +25,19 @@
 
 # If/unless
 
+    if <cond> then <stmts> [ elsif <cond> then <stmts> ... ] [ else <stmts> ] end
+    if <cond>; <stmts> [ elsif <cond>; <stmts> ... ] [ else <stmts> ] end
+    if <cond>
+      <stmts>
+    [ elsif <cond>
+      <stmts> ... ]
+    [ else <stmts> ]
+    end
+
+Standard if-then-else statement. The `then` keyword is optional if it is preceded by a semicolon or a newline.
+
+Conditional expression ....
+
   300        | k_if expr_value then compstmt if_tail k_end
    23     | stmt modifier_if expr_value
   301        | k_unless expr_value then compstmt opt_else k_end
