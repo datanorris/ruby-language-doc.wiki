@@ -1,12 +1,27 @@
-# Alias method/global variable
+# Alias - method
 
     alias new_method old_method
     alias :new_method :old_method
+
+    Returns: nil
+
+`alias` creates an alias `new_method` of method `old_method` in the class base context. Any valid method names are permitted. Both methods may be expressed as a raw method name or as any form of symbol literal.
+
+# Alias - global variable
+
     alias $new_gvar $old_gvar
 
-# Undef method
+    Returns: nil
+
+`alias` creates an alias `$new_gvar` of global variable `$old_gvar`. Any valid global variable names are permitted, except you may not create aliases of numbered backreferences e.g. `$1`.
+
+# Undef - method
 
     undef method_name, :method_name2, ...
+
+    Returns: nil
+
+`undef` marks 1 or more methods as undefined in the class base context. Any valid method names are permitted.  Methods may be expressed as raw method names or as any form of symbol literals.
 
 # If/unless
 
