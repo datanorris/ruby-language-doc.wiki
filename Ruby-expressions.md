@@ -34,14 +34,28 @@
     [ else <stmts> ]
     end
 
-Standard if-then-else statement. The `then` keyword is optional if it is preceded by a semicolon or a newline.
+    unless <cond> then <stmts> [ else <stmts> ] end
 
-Conditional expression ....
+    <stmt> if <cond>
+    <stmt> unless <cond>
 
-  300        | k_if expr_value then compstmt if_tail k_end
-   23     | stmt modifier_if expr_value
-  301        | k_unless expr_value then compstmt opt_else k_end
-   24     | stmt modifier_unless expr_value
+    Returns: The value of the statements block that was executed by the expression, or if none was, `nil`
+
+Standard if-then-else statement. The `then` keyword is optional if it is preceded by a semicolon or a newline. `unless` is the reverse of `if` - it succeeds if the condition is falsy.
+
+If/unless statement modifiers cause their statement to be executed only if their test succeeds.
+
+## Condition expressions
+
+The condition expression in if/unless expressions, and in other expressions, is processed with some special rules.
+- If the condition is composed of any of the following structures, it will apply these rules to each subcomponent of them:
+ - Logical operations i.e. `and`, `or`, `&&` and `||`
+ - Grouped expressions or begin/end expressions i.e. `(...)` or `begin ... end`
+- If the condition is a multiple left-hand-side assignment e.g. `a, b = true, false`, this is a compile time error - there is no technical reason this must be the case but apparently Ruby creators find the idea of a multiple assignment in a conditional expression to be so particularly unintuitive and confusing that they've disallowed it
+- If the condition is an assignment of a literal, Ruby may warn you that perhaps you meant `==`, not `=`
+- If the condition is a regular expression literal, this is treated as syntax shorthand for a match to `$_` i.e. `/hello/` is treated as `/hello/ =~ $_`
+- If the condition is some other type of literal, it may issue a warning
+- If the condition is a range literal, it is treated as a flip-flop
 
 # While/until
 
