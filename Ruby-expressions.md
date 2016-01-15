@@ -47,13 +47,13 @@ If/unless statement modifiers cause their statement to be executed only if their
 
 ## Condition expressions
 
-The condition expression in if/unless expressions, and in other expressions, is processed with some special rules.
+The condition expression in if/unless expressions, and in some other expressions, is processed with some special rules.
 - If the condition is composed of any of the following structures, it will apply these rules to each subcomponent of them:
  - Logical operations i.e. `and`, `or`, `&&` and `||`
  - Grouped expressions or begin/end expressions i.e. `(...)` or `begin ... end`
 - If the condition is a multiple left-hand-side assignment e.g. `a, b = true, false`, this is a compile time error - there is no technical reason this must be the case but apparently Ruby creators find the idea of a multiple assignment in a conditional expression to be so particularly unintuitive and confusing that they've disallowed it
 - If the condition is an assignment of a literal, Ruby may warn you that perhaps you meant `==`, not `=`
-- If the condition is a regular expression literal, this is treated as syntax shorthand for a match to `$_` i.e. `/hello/` is treated as `/hello/ =~ $_`
+- If the condition is a regular expression literal, this is treated as syntax shorthand for a match to `$_` i.e. `/hello/` is treated as `/hello/ =~ $_` except that no named capture assignment is performed
 - If the condition is some other type of literal, it may issue a warning
 - If the condition is a range literal, it is treated as a flip-flop
 
