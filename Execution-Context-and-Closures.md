@@ -45,7 +45,6 @@ Dynamic variable contexts contain:
 
 Dynamic variable contexts are defined by the following structures:
 - Lambda expressions and blocks
-- `for` expressions
 
 Code within one of these structures can access the dynamic variable context defined by that structure, as well as dynamic variable contexts defined by other structures that it is nested within, from inner to outer, up until the structure defining the local variable context - this is the dynamic variable context "stack" that the code can access. Code in dynamic variable contexts can also access the local variable context.
 
