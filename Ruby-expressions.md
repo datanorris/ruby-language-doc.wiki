@@ -156,7 +156,7 @@ Singleton class form:
       <stmts>
     end
 
-**Returns:** The value of <stmts>
+**Returns:** The value of `<stmts>`
 
 The `class` expression is the normal way to define a Ruby class. It creates a class (or accesses an existing class) and sets up the execution context so that code in `<stmts>` operates on that class, in particular `def`, `class`, `module` statements and certain API methods.
 
@@ -167,12 +167,12 @@ The normal class form:
  - If not found, creates a new class with the given `<superclass>` and sets it to the `<classname>` constant
  - If found, and it's not a class, raise an exception
  - If found, and its superclass (excluding singletons/mixins) doesn't match the given `<superclass>`, raise an exception
-- Makes `self` the class, pushes the class onto the class reference stack, and executes <stmts>
+- Makes `self` the class, pushes the class onto the class reference stack, and executes `<stmts>`
 
 The singleton class form:
 - `<obj>` may be any expression
 - Accesses the singleton class of `obj`
-- Makes `self` the class, pushes the class onto the class reference stack, and executes <stmts>
+- Makes `self` the class, pushes the class onto the class reference stack, and executes `<stmts>`
 
 The singleton class form may be used anywhere in Ruby code. The normal class form may not be used inside a `def` expression, unless it is further nested inside a `class` singleton form expression.
 
@@ -180,7 +180,7 @@ The singleton class form may be used anywhere in Ruby code. The normal class for
 
     module <modulename> <stmts> end
 
-**Returns:** The value of <stmts>
+**Returns:** The value of `<stmts>`
 
 The `module` expression is the normal way to define a Ruby module. It creates a module (or accesses an existing module) and sets up the execution context so that code in `<stmts>` operates on that module, in particular `def`, `class`, `module` statements and certain API methods.
 
@@ -188,8 +188,8 @@ The `module` expression is the normal way to define a Ruby module. It creates a 
 - Looks for the specified `<modulename>` constant
  - If not found, creates a new module and sets it to the `<classname>` constant
  - If found, and it's not a module, raise an exception
-- Makes `self` the module, pushes the module onto the class reference stack, and executes <stmts>
-reference stack, and executes <stmts>
+- Makes `self` the module, pushes the module onto the class reference stack, and executes `<stmts>`
+reference stack, and executes `<stmts>`
 
 `module` may not be used inside a `def` expression, unless it is further nested inside a `class` singleton form expression.
 
