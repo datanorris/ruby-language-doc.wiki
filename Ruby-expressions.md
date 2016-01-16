@@ -195,8 +195,22 @@ reference stack, and executes `<stmts>`
 
 # Def
 
-  321        | k_def fname @21 f_arglist bodystmt k_end
-  324        | k_def singleton dot_or_colon $@22 fname $@23 f_arglist bodystmt k_end
+Normal form:
+
+    def <methodname> <formalargs> <stmts> end
+
+Singleton method form:
+
+    def <obj>.<methodname> <formalargs> <stmts> end
+    def <obj>::<methodname> <formalargs> <stmts> end
+
+**Returns:** nil
+
+Normal form defines (or replaces) a method on the class base context class, and sets visibility as per the current visibility mode of the class base context.
+
+Singleton method form defines a public method on the singleton class of `<obj>`.
+
+Formal arguments must either be surrounded by `(` and `)` or followed by a `;` or newline.
 
 # Rescue
 
