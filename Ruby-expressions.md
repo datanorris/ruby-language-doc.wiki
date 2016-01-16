@@ -117,20 +117,20 @@ The first `when` clause may be optionally preceded by a semicolon, and the `then
 
 Reasonably standard for each ... in ... statement. The `do` keyword is optional if it is preceded by a semicolon or a newline.
 
-Basically, the `for` expression iterates over `<expr>` by calling the `each` method on it and passing `<stmts>` as the block. The `<lhs>` is almost, but not quite, processed as though it is the formal arguments in said block - `<lhs>` can actually be any valid left hand side target including multiple-assignment targets. A new dynamic variable context is pushed for the `<stmts>` block, and previously nonexistent local variables in `<lhs>` will be part of this context, but previously existent local variables in `<lhs>` will reference the existing variables.
+Basically, the `for` expression iterates over `<expr>` by calling the `each` method on it and passing `<stmts>` as the block. The `<lhs>` is almost, but not quite, processed as though it is the formal arguments in said block - `<lhs>` can actually be any valid left hand side target including multiple-assignment targets.
 
-Specifically, the `for` statement is a syntax shorthand for certain forms of `each` method calls. The block passed into the `each` method has a single hidden argument, which is not named and not accessible from Ruby code - we'll call it `intarg` in the explanations below.
+Specifically, the `for` statement is a syntax shorthand for certain forms of `each` method calls, with one difference - the `for` statement does not push a new dynamic variable context, so local variables created inside a for statement can be accessed outside of it. The block passed into the `each` method has a single hidden argument, which is not named and not accessible from Ruby code - we'll call it `intarg` in the explanations below.
 
 `<lhs>` can be any simple assignment target (including variables, constants, array references and attributes), and it can also be a multiple-left-hand-side assignment target (i.e. a comma-separated list of lhs targets, rest targets, and nested multiple targets).
 
-If `<lhs>` is a simple assignment target, the `for` expression translates directly to:
+If `<lhs>` is a simple assignment target, the `for` expression effectively translates to:
 
     <expr>.each { |intarg|
       <lhs> = intarg
       <stmts>
     }
 
-If `<lhs>` is a multiple target (including if it's a single rest arg), the `for` expression will implement an autosplat rule similar to (not quite the same as) that involved in block calls. The `for` expression translates directly to:
+If `<lhs>` is a multiple target (including if it's a single rest arg), the `for` expression will implement an autosplat rule similar to (not quite the same as) that involved in block calls. The `for` expression effectively translates to:
 
     <expr>.each { |*intarg|
       if intarg.length == 1 and ingarg[0].kind_of? Array
@@ -142,12 +142,56 @@ If `<lhs>` is a multiple target (including if it's a single rest arg), the `for`
 
 # Class
 
-  314        | k_class cpath superclass @17 bodystmt k_end
-  317        | k_class tLSHFT expr @18 term @19 bodystmt k_end
+Normal class form:
+
+    class <classname> [ < <superclass> ]; <stmts> end
+    class <classname> [ < <superclass> ]
+      <stmts>
+    end
+
+Singleton class form:
+
+    class << <obj>; <stmts> end
+    class << <obj>
+      <stmts>
+    end
+
+**Returns:** The value of <stmts>
+
+The `class` expression is the normal way to define a Ruby class. It creates a class (or accesses an existing class) and sets up the execution context so that code in `<stmts>` operates on that class, in particular `def`, `class`, `module` statements and certain API methods.
+
+The normal class form:
+- `<classname>` may be any constant reference
+- `<superclass>` may be any expression resolving to a Class object. If absent, the Object class is the default.
+- Looks for the specified `<classname>` constant
+ - If not found, creates a new class with the given `<superclass>` and sets it to the `<classname>` constant
+ - If found, and it's not a class, raise an exception
+ - If found, and its superclass (excluding singletons/mixins) doesn't match the given `<superclass>`, raise an exception
+- Makes `self` the class, pushes the class onto the class reference stack, and executes <stmts>
+
+The singleton class form:
+- `<obj>` may be any expression
+- Accesses the singleton class of `obj`
+- Makes `self` the class, pushes the class onto the class reference stack, and executes <stmts>
+
+The singleton class form may be used anywhere in Ruby code. The normal class form may not be used inside a `def` expression, unless it is further nested inside a `class` singleton form expression.
 
 # Module
 
-  319        | k_module cpath @20 bodystmt k_end
+    module <modulename> <stmts> end
+
+**Returns:** The value of <stmts>
+
+The `module` expression is the normal way to define a Ruby module. It creates a module (or accesses an existing module) and sets up the execution context so that code in `<stmts>` operates on that module, in particular `def`, `class`, `module` statements and certain API methods.
+
+- `<modulename>` may be any constant reference
+- Looks for the specified `<modulename>` constant
+ - If not found, creates a new module and sets it to the `<classname>` constant
+ - If found, and it's not a module, raise an exception
+- Makes `self` the module, pushes the module onto the class reference stack, and executes <stmts>
+reference stack, and executes <stmts>
+
+`module` may not be used inside a `def` expression, unless it is further nested inside a `class` singleton form expression.
 
 # Def
 
