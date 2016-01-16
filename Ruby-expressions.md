@@ -3,7 +3,7 @@
     alias new_method old_method
     alias :new_method :old_method
 
-    Returns: nil
+**Returns:** nil
 
 `alias` creates an alias `new_method` of method `old_method` in the class base context. Any valid method names are permitted. Both methods may be expressed as a raw method name or as any form of symbol literal.
 
@@ -11,7 +11,7 @@
 
     alias $new_gvar $old_gvar
 
-    Returns: nil
+**Returns:** nil
 
 `alias` creates an alias `$new_gvar` of global variable `$old_gvar`. Any valid global variable names are permitted, except you may not create aliases of numbered backreferences e.g. `$1`.
 
@@ -19,7 +19,7 @@
 
     undef method_name, :method_name2, ...
 
-    Returns: nil
+**Returns:** nil
 
 `undef` marks 1 or more methods as undefined in the class base context. Any valid method names are permitted.  Methods may be expressed as raw method names or as any form of symbol literals.
 
@@ -39,7 +39,7 @@
     <stmt> if <cond>
     <stmt> unless <cond>
 
-    Returns: The value of the statements block that was executed by the expression, or if none was, `nil`
+**Returns:** The value of the statements block that was executed by the expression, or if none was, `nil`
 
 Standard if-then-else statement. The `then` keyword is optional if it is preceded by a semicolon or a newline. `unless` is the reverse of `if` - it succeeds if the condition is falsy.
 
@@ -59,17 +59,50 @@ The condition expression in if/unless expressions, and in some other expressions
 
 # While/until
 
-  304        | k_while $@11 expr_value do $@12 compstmt k_end
-   25     | stmt modifier_while expr_value
-  307        | k_until $@13 expr_value do $@14 compstmt k_end
-   26     | stmt modifier_until expr_value
+    while <cond> do <stmts> end
+    while <cond>; <stmts> end
+    while <cond>
+      <stmts>
+    end
+
+    until <cond> do <stmts> end
+
+    <stmt> while <cond>
+    <stmt> until <cond>
+
+    begin <stmts> end while <cond>
+    begin <stmts> end until <cond>
+
+**Returns:** `nil` if the loop terminated normally, however the loop can be explicitly terminated with a return value via a `break` expression
+
+Standard while loop. The `do` keyword is optional if it is preceded by a semicolon or a newline. `until` is the reverse of `while` - it succeeds if the condition's value is falsy.
+
+While/until modifiers cause their statement to be repeatedly executed as long as their test succeeds.
+
+A while/until modifier on a `begin ... end` expression is a slightly different special case - Ruby will execute the `begin ... end` statement once before it tests the condition and proceeds with the loop. In all other forms, Ruby will test the condition first.
+
+The condition is processed according to the condition expression special rules described above.
+
+# Case
 
   308        | k_case expr_value opt_terms case_body k_end
   309        | k_case opt_terms case_body k_end
+
+# For
+
   312        | k_for for_var keyword_in $@15 expr_value do $@16 compstmt k_end
+
+# Class
+
   314        | k_class cpath superclass @17 bodystmt k_end
   317        | k_class tLSHFT expr @18 term @19 bodystmt k_end
+
+# Module
+
   319        | k_module cpath @20 bodystmt k_end
+
+# Def
+
   321        | k_def fname @21 f_arglist bodystmt k_end
   324        | k_def singleton dot_or_colon $@22 fname $@23 f_arglist bodystmt k_end
 
