@@ -117,20 +117,20 @@ The first `when` clause may be optionally preceded by a semicolon, and the `then
 
 Reasonably standard for each ... in ... statement. The `do` keyword is optional if it is preceded by a semicolon or a newline.
 
-Basically, the `for` expression iterates over `<expr>` by calling the `each` method on it and passing `<stmts>` as the block. The <lhs> is almost, but not quite, processed as though it is the formal arguments in said block - <lhs> can actually be any valid left hand side target including multiple-assignment targets. A new dynamic variable context is pushed for the `<stmts>` block, and previously nonexistent local variables in <lhs> will be part of this context, but previously existent local variables in <lhs> will reference the existing variables.
+Basically, the `for` expression iterates over `<expr>` by calling the `each` method on it and passing `<stmts>` as the block. The `<lhs>` is almost, but not quite, processed as though it is the formal arguments in said block - `<lhs>` can actually be any valid left hand side target including multiple-assignment targets. A new dynamic variable context is pushed for the `<stmts>` block, and previously nonexistent local variables in `<lhs>` will be part of this context, but previously existent local variables in `<lhs>` will reference the existing variables.
 
 Specifically, the `for` statement is a syntax shorthand for certain forms of `each` method calls. The block passed into the `each` method has a single hidden argument, which is not named and not accessible from Ruby code - we'll call it `intarg` in the explanations below.
 
 `<lhs>` can be any simple assignment target (including variables, constants, array references and attributes), and it can also be a multiple-left-hand-side assignment target (i.e. a comma-separated list of lhs targets, rest targets, and nested multiple targets).
 
-If <lhs> is a simple assignment target, the `for` expression translates directly to:
+If `<lhs>` is a simple assignment target, the `for` expression translates directly to:
 
     <expr>.each { |intarg|
       <lhs> = intarg
       <stmts>
     }
 
-If <lhs> is a multiple target (including if it's a single rest arg), the `for` expression will implement an autosplat rule similar to (not quite the same as) that involved in block calls. The `for` expression translates directly to:
+If `<lhs>` is a multiple target (including if it's a single rest arg), the `for` expression will implement an autosplat rule similar to (not quite the same as) that involved in block calls. The `for` expression translates directly to:
 
     <expr>.each { |*intarg|
       if intarg.length == 1 and ingarg[0].kind_of? Array
