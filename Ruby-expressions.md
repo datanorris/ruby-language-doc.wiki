@@ -85,8 +85,25 @@ The condition is processed according to the condition expression special rules d
 
 # Case
 
-  308        | k_case expr_value opt_terms case_body k_end
-  309        | k_case opt_terms case_body k_end
+    case [ <expr> ] when <whenargs> then <stmts> [ when <whenargs> then <stmts> ] [ else <stmts> ] end
+    case [ <expr> ]; when <whenargs>; <stmts> [ when <whenargs>; <stmts> ] [ else <stmts> ] end
+    case [ <expr> ]
+      when <whenargs>
+        <stmts>
+      [ when <whenargs>
+        <stmts> ]
+      [ else <stmts> ]
+    end
+
+**Returns:** The value of the statements block that was executed by the expression, or if none was, `nil`
+
+A reasonably standard switch/case expression. Searches for the first successfully matching `when` clause, and executes the statements associated with it. If no `when` clause matches, executes the `else` clause.
+
+The arguments to the `when` clause are a comma-separated list of regular and splat arguments, which are processed similar to method call arguments. After splatting, the case statement will test each argument in the list and if any one of them matches, then the `when` clause has matched. Arguments are tested as follows:
+- If no `<expr>` was provided, test succeeds if argument is truthy
+- Otherwise, test succeeds if matches `<expr>` value via a the case equality operator i.e. `<arg> === <expr>`
+
+The first `when` clause may be optionally preceded by a semicolon, and the `then` keyword is optional if it is preceded by a semicolon or newline.
 
 # For
 
