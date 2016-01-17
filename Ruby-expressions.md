@@ -263,7 +263,7 @@ The modifier form works the same way as the block clause form, except that no `<
 
 Reasonably standard "finally" clause. `<ensure_stmts>` will be executed after `<block_stmts>`, even if `<block_stmts>` is terminated early due to a control transfer:
 - If `<block_stmts>` completes normally, `<ensure_stmts>` is executed afterwards
-- If `<block_stmts>` causes some form of control transfer e.g. raises an exception, uses the `throw` method, or uses a control transfer expression, `<ensure_stmts>` will be executed and then execution will continue as it would have if the `ensure` clause was not there
+- If `<block_stmts>` does not complete normally due to some form of control transfer (e.g. it raises an exception, uses the `throw` method, or uses a control transfer expression), `<ensure_stmts>` will be executed and then execution will continue as it would have if the `ensure` clause was not there
  - Note that in this case, the `ensure` block functions similar to a catch-all `rescue` clause (except it catches all control transfers, not just exceptions), and then at the end of `<ensure_stmts>`, it re-raises the caught exception/control transfer. Therefore, if `<ensure_stmts>` itself causes a second control transfer and does not complete normally, then the original control transfer will not be re-raised.
 
 The `ensure` clause is only permitted at the end of the statement body of `class`, `module`, `def` and `begin/end` expressions. The `<block_stmts>` here is the whole statement body within those expressions, including rescue clauses.
