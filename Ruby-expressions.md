@@ -214,8 +214,44 @@ Formal arguments must either be surrounded by `(` and `)` or followed by a `;` o
 
 # Rescue
 
-   27     | stmt modifier_rescue stmt
-  419 opt_rescue: keyword_rescue exc_list exc_var then compstmt opt_rescue
+Block clause form:
+
+    <stmts>
+    [ rescue [ <exc_list> ] [ => <exvar> ] then <stmts> ]
+    [ rescue ... ]
+    [ else <stmts> ]
+
+Modifier form:
+
+    <stmt> rescue <stmt>
+
+**Returns:**
+
+Reasonably standard exception catching clause. The `then` keyword is optional if it is preceded by a semicolon or a newline.
+
+Rules for block clause form:
+- These rescue/else clauses are only permitted at the end of the statement body of `class`, `module`, `def` and `begin/end` expressions, but they must come before any `ensure` clause. `<stmts>` is the whole statement body within those expressions
+- If an exception is thrown in `<stmts>`, each of the `rescue` clauses is tested for a match, and the first match found is executed
+- The `rescue` clauses function exactly like `when` clauses would function in a `case` statement matching to the raised exception:
+ - `<exc_list>` is a comma-separated list of regular and splat arguments, which are processed similar to method call arguments. `<exc_list>` is optional and if not provided, defaults to the `StandardError` class
+ - If any one of the list matches the raised exception via case equality i.e. `<arg> === <exception>`, the rescue clause matches
+ - Typically, arguments to `rescue` are classes, and `===` will (by default) match an exception object which is an instance of a subclass of that class
+- `<exvar>` is any valid reference permitted on the left-hand-side of a non-multiple assignment. If a rescue clause matches, the exception that is caught will be assigned to this reference.
+- If no exception is raised in `<stmts>`, the `else` clause is executed
+
+The modifier form works the same way as the block clause form, except that no `<exc_list>` or `<exvar>` can be provided (so it can only catch instances of StandardError), only one `rescue` clause can be provided, and no `else` clause can be provided. Multiple rescue modifiers can be chained though, as with other modifiers. The following are equivalent:
+
+    <stmt1> rescue <stmt2> rescue <stmt3>
+
+    begin
+      begin
+        <stmt1>
+      rescue
+        <stmt2>
+      end
+    rescue
+      <stmt3>
+    end
 
 # Ensure
 
