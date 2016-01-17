@@ -137,12 +137,5 @@ There are 4 execution contexts that come from the class reference stack. All of 
  - `def` statements (excluding singleton method form) - determines if the method will be created public, protected or private. If the visibility is "modfunc", it will create the method as private on the target class and also as public on the singleton class of the target class.
  - `attr`, `attr_reader`, `attr_writer`, `attr_accessor` methods - determines if the methods will be created public, protected or private. If the visibility is "modfunc" this is the same as "private".
 
-# Method context
-A running invocation of a point of Ruby code may have a method context, which specifies the running method and the class/module in which the method is defined. This is true for methods created by the `def` statement and by APIs such as the `define_method` method.
-
-The method context is used for:
-- Reporting running method and class e.g. for exception backtraces, `__callee__` method
-- The `super` statement, in order to determine the method and class whose superclass implementation needs to be invoked
-
 # The Binding class
 Binding objects can be created at any point and encapsulate all of the execution contexts described here. They can be used to evaluate a string as Ruby code under the Binding's contexts.
