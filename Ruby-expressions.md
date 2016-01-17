@@ -296,7 +296,7 @@ In the case of multiple `END{}` blocks, they will be executed in reverse of the 
 
     begin <stmts> end
 
-**Returns:** the value of <stmts>
+**Returns:** the value of `<stmts>`
 
 `begin/end` is perhaps more of a grammatical statement grouping syntax, like `( <smts> )`, than an expression. However, while `( <stmts> )` has no meaning other than to group together some statements and put them in a place in Ruby code they might not normally be allowed, `begin/end` has a bit of meaning:
 - Its statement body supports the `rescue` and `ensure` clauses
@@ -304,9 +304,18 @@ In the case of multiple `END{}` blocks, they will be executed in reverse of the 
 
 # Super
 
-   64        | keyword_super command_args
-  409            | keyword_super paren_args
-  410            | keyword_super
+    super [ <args> ] [ <block> ]
+
+`super` is used to invoke the superclass's version of the currently executing method. It has two basic forms:
+- implicit arguments, where `<args>` is not provided and the superclass's method is called with the arguments used to invoke the currently executing method (or in some cases the current value of those formal argument variables)
+- explicit arguments, where `<args>` is provided and the superclass's method is called with those arguments. Note that if you want to explicitly specify no arguments, you can use `super()`
+
+In all cases, if neither `<block>` nor a block call argument is provided, `super` will pass the block that was passed to the currently executing method (if any). If you wish to explicitly specify no block, give it a `&nil` block argument.
+
+The method to invoke is searched for as follows:
+- The method context defines the currently running method and the class/module it's attached to. If there is no method running, `super` will raise an error.
+- 
+
 
 # Yield
 
