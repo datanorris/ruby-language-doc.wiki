@@ -225,12 +225,12 @@ Modifier form:
 
     <stmt> rescue <stmt>
 
-**Returns:**
+**Returns:** the value of the executed `rescue` or `else` block, if executed, otherwise the value of the initial `<stmts>`
 
 Reasonably standard exception catching clause. The `then` keyword is optional if it is preceded by a semicolon or a newline.
 
 Rules for block clause form:
-- These rescue/else clauses are only permitted at the end of the statement body of `class`, `module`, `def` and `begin/end` expressions, but they must come before any `ensure` clause. `<stmts>` is the whole statement body within those expressions
+- These rescue/else clauses are only permitted at the end of the statement body of `class`, `module`, `def` and `begin/end` expressions, but they must come before any `ensure` clause. The initial `<stmts>` here is the whole statement body within those expressions
 - If an exception is thrown in `<stmts>`, each of the `rescue` clauses is tested for a match, and the first match found is executed
 - The `rescue` clauses function exactly like `when` clauses would function in a `case` statement matching to the raised exception:
  - `<exc_list>` is a comma-separated list of regular and splat arguments, which are processed similar to method call arguments. `<exc_list>` is optional and if not provided, defaults to the `StandardError` class
@@ -255,7 +255,18 @@ The modifier form works the same way as the block clause form, except that no `<
 
 # Ensure
 
-  426 opt_ensure: keyword_ensure compstmt
+  <block_stmts>
+  ensure
+  <ensure_stmts>
+
+**Returns:** the value of `<block_stmts>`
+
+Reasonably standard "finally" clause. `<ensure_stmts>` will be executed after `<block_stmts>`, even if `<block_stmts>` is terminated early due to a control transfer:
+- If `<block_stmts>` completes normally, `<ensure_stmts>` is executed afterwards
+- If `<block_stmts>` causes some form of control transfer e.g. raises an exception, uses the `throw` method, or uses a control transfer expression, `<ensure_stmts>` will be executed and then execution will continue as it would have if the `ensure` clause was not there
+ - Note that in this case, the `ensure` block functions similar to a catch-all `rescue` clause (except it catches all control transfers, not just exceptions), and then at the end of `<ensure_stmts>`, it re-raises the caught exception/control transfer. Therefore, if `<ensure_stmts>` itself causes a second control transfer and does not complete normally, then the original control transfer will not be re-raised.
+
+The `ensure` clause is only permitted at the end of the statement body of `class`, `module`, `def` and `begin/end` expressions. The `<block_stmts>` here is the whole statement body within those expressions, including rescue clauses.
 
 # BEGIN{}
 
