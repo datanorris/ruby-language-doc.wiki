@@ -270,16 +270,37 @@ The `ensure` clause is only permitted at the end of the statement body of `class
 
 # BEGIN{}
 
-   10 top_stmt: keyword_BEGIN $@2 '{' top_compstmt '}'
+    BEGIN { <stmts> }
+
+**Returns:** N/A
+
+The `<stmts>` inside a `BEGIN{}` block will be executed before any other code in the source file. If there are multiple `BEGIN{}` blocks, they will be executed in the order they occur. If there is a `BEGIN{}` block inside another `BEGIN{}` block, the inner `BEGIN{}` block will be executed before any other code in the outer `BEGIN{}` block.
+
+BEGIN{} is more of a declarative statement than an expression really, because it's fully processed at compile time - the only such example in all of Ruby.
+
+`BEGIN{}` blocks may not be nested within any other code structures except for other `BEGIN{}` blocks.
+
+What is the point, you may ask, when you can just put the code at the top of the source file instead? I'm not really sure. Maybe it's intended to be used for some scenario where a Ruby sourcefile is spliced together from multiple sources.
 
 # END{}
 
-   28     | keyword_END '{' compstmt '}'
+    END { <stmts> }
+
+**Returns:** nil
+
+The `<stmts>` inside a `END{}` block will be executed just prior to the running Ruby VM terminating. It does this by, when the `END{}` block is executed at runtime, creating a Proc out of the `<stmts>` and flagging the Proc to be called when the Ruby VM terminates. `END{}` blocks are only processed the first time they are executed at runtime - subsequent executions of the same `END{}` block do nothing.
+
+In the case of multiple `END{}` blocks, they will be executed in reverse of the order that they were processed.
 
 # Begin/end
 
-  280        | k_begin @8 bodystmt k_end
+    begin <stmts> end
 
+**Returns:** the value of <stmts>
+
+`begin/end` is perhaps more of a grammatical statement grouping syntax, like `( <smts> )`, than an expression. However, while `( <stmts> )` has no meaning other than to group together some statements and put them in a place in Ruby code they might not normally be allowed, `begin/end` has a bit of meaning:
+- Its statement body supports the `rescue` and `ensure` clauses
+- It has special meaning for the `until` and `while` modifiers
 
 # Super
 
