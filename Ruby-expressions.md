@@ -255,9 +255,9 @@ The modifier form works the same way as the block clause form, except that no `<
 
 # Ensure
 
-  <block_stmts>
-  ensure
-  <ensure_stmts>
+    <block_stmts>
+    ensure
+    <ensure_stmts>
 
 **Returns:** the value of `<block_stmts>`
 
