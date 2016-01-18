@@ -306,6 +306,8 @@ In the case of multiple `END{}` blocks, they will be executed in reverse of the 
 
     super [ <args> ] [ <block> ]
 
+**Returns:** the value of the superclass method call
+
 `super` is used to invoke the superclass's version of the currently executing method. It has two basic forms:
 - implicit arguments, where `<args>` is not provided and the superclass's method is called with the arguments used to invoke the currently executing method (or in some cases the current value of those formal argument variables)
 - explicit arguments, where `<args>` is provided and the superclass's method is called with those arguments. Note that if you want to explicitly specify no arguments, you can use `super()`
@@ -330,10 +332,22 @@ Next, `super` will locate the superclass implementation of the method context:
  - If the method is implemented on a module, locate the reference to the module in `self`'s class's ancestors, and start with the superclass of that reference
     - For some reason, if the module reference is not found, it will start with Object.
 - If the start class is not part of `self`'s inheritance tree, an error will be raised - it seems this can only happen due to Ruby bugs or due to `self` being deliberately altered, e.g. by invoking `super` in a Proc which is invoked via `instance_eval`.
-- `super` will locate the method via standard method search logic, beginning with the start class, and invoke it on  the `self` object
- - TODO: expand on this
+- `super` will locate the method via standard method search logic, beginning with the start class, and invoke it on  the `self` object:
+ - It will search the start class and each of its ancestor classes in turn for the method
+ - `super` can access methods of any visibility
+ - If the method is not found or it's marked undefined, `self.method_missing` will be invoked (unless `method_missing` is the method context we're trying to `super`)
 
 Note that the odd Object clause above means you can invoke `super` with a `self` incompatible with the method context (e.g. by changing `self` through `instance_eval`), as long as the method context is a module method and the new `self` is an instance of Object.
+
+If explicit arguments are provided, they take the same form as method call arguments and are processed the same way.
+
+If arguments are implicit, then the superclass method will be called with arguments very similar to the method context's call arguments, except that in general the *current value* of formal argument variables at the time of the `super` invocation is what gets provided to the superclass method. Specifically, the superclass's method will be called with call arguments as follows:
+ - The *current value* of each mandatory formal argument is provided as a call argument
+ - The *current value* of each optional formal argument is provided as a call argument
+ - The *current value* of the rest formal argument is provided as a splat call argument
+ - The *current value* of each post formal argument is provided as a call argument
+ - The exception to the above rules is for any multiple-assignment arguments in mandatory or post - for each multiple-assignment argument, the *original simple-form call argument* that the method context was called with (i.e. prior to the argument begin assigned to the multiple-assignment) is provided as a call argument
+ - Note that implicit `super` calls in method contexts which were created via `define_method` are not yet supported in Ruby 1.9.3
 
 # Yield
 
