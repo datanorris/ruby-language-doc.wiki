@@ -339,7 +339,7 @@ Next, `super` will locate the superclass implementation of the method context:
 
 Note that the odd Object clause above means you can invoke `super` with a `self` incompatible with the method context (e.g. by changing `self` through `instance_eval`), as long as the method context is a module method and the new `self` is an instance of Object.
 
-If explicit arguments are provided, they take the same form as method call arguments and are processed the same way.
+If explicit arguments are provided, they take the same form as method call arguments and are processed the same way. They may be provided in parentheses (method call style) or without parentheses (command call style).
 
 If arguments are implicit, then the superclass method will be called with arguments very similar to the method context's call arguments, except that in general the *current value* of formal argument variables at the time of the `super` invocation is what gets provided to the superclass method. Specifically, the superclass's method will be called with call arguments as follows:
  - The *current value* of each mandatory formal argument is provided as a call argument
@@ -351,10 +351,13 @@ If arguments are implicit, then the superclass method will be called with argume
 
 # Yield
 
-   65        | keyword_yield command_args
-  289        | keyword_yield '(' call_args rparen
-  290        | keyword_yield '(' rparen
-  291        | keyword_yield
+    yield [ <args> ]
+
+**Returns:** the value returned by invoking the block
+
+`yield` invokes the block that was passed in to the method, as stored in its local variable context, with the arguments provided. Arguments may be provided in parentheses (method call style) or without parentheses (command call style).
+
+`yield` cannot be used to pass a block as a call argument. Nor can it be used to invoke the block passed to the currently executing block (because `yield` invokes the block stored in the local variable context, i.e. the block passed to the method). If you wish to invoke a block passed to the current block, capture the passed block in a block formal argument and use the `call` method. If you wish to pass a block as a call argument to a block, do so using the `call` method.
 
 # Return
 
