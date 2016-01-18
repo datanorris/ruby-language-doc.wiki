@@ -361,8 +361,24 @@ If arguments are implicit, then the superclass method will be called with argume
 
 # Return
 
-   66        | keyword_return call_args
-  288        | keyword_return
+    return [ <args> ]
+
+Similar to a typical return statement, `return` is used to immediately exit from the currently running method or lambda block.
+
+Arguments to `return` must be in command call style, i.e. provided without enclosing parentheses. They take the same form as method call arguments, except that you may not pass a block or block argument to `return`. The arguments are used to determine the return value of the method call/lambda block being exited, as follows:
+- If a single, non-splatted argument is provided, its value is the return value
+- If a set of hash associations is provided (and nothing else), the return value is a hash composed of them
+- Otherwise, the return value is an array containing the list of arguments (after splatting etc.)
+
+The implementation of `return` is again somewhat buggy, but the intention appears to be an echo of the logic for `super`, as follows:
+- A `return` statement has the potential to return from any `def` unit or lambda block it is lexically enclosed by, limited only by the enclosing `def`. It can only return from the specific invocation of said `def`/blocks which created the unit of code containing the `return` - not just any invocation. Specifically, it can return from:
+ - A block invocation whose corresponding dynamic variable context is accessible by the `return`
+ - A `def` method invocation whose corresponding local variable context is accessible by the `return`
+ - A block or def invocation whose variable context is accessible by the context which invoked a `class` or `module` expression whose local variable context is accessible by the `return`. This is applied transitively in the case of multiple nested `class`/`module` expressions
+    - In other words, a `return` expression can cross a `class`/`module` expression to find what it's returning from - `class`/`module` is treated more like a dynamic context than a local context
+- `return` will return from the innermost of the eligible invocations that is still currently running. This can involve returning from multiple intermediate running methods as well e.g. a Proc may contain a return statement that returns from a method 4 steps up the program stack
+
+Probably the most important bug is that you can't `return` from a lambda block which was invoked with the `yield` statement - this is fixed from Ruby 2.1.
 
 # Break
 
