@@ -312,7 +312,7 @@ In the case of multiple `END{}` blocks, they will be executed in reverse of the 
 
 In all cases, if neither `<block>` nor a block call argument is provided, `super` will pass the block that was passed to the currently executing method (if any). If you wish to explicitly specify no block, give it a `&nil` block argument.
 
-First the "method context" of the `super` call must be discovered. The way Ruby does this is a bit confusing, inconsistent and buggy, but the intention is probably as follows:
+First the "method context" of the `super` call must be discovered, i.e. the method whose superclass implementation needs to be called. The way Ruby does this is a bit confusing, inconsistent and buggy, but the intention is probably as follows:
 - A `super` call's method context can be defined by:
  - Its local variable context, if that context is a `def` expression (i.e. basic method definition)
  - Any of the contexts in its dynamic variable context stack, potentially, if the associated blocks were made into methods via the `define_method` API
@@ -324,6 +324,16 @@ First the "method context" of the `super` call must be discovered. The way Ruby 
 - If no method context is found, `super` will raise an error.
 - Note that a Proc closure can contain a super call, and the closure will remember its method context
 
+Next, `super` will locate the superclass implementation of the method context:
+- Identify a class/module to start searching from
+ - If the method is implemented on a class, start with its superclass
+ - If the method is implemented on a module, locate the reference to the module in `self`'s class's ancestors, and start with the superclass of that reference
+    - For some reason, if the module reference is not found, it will start with Object.
+- If the start class is not part of `self`'s inheritance tree, an error will be raised - it seems this can only happen due to Ruby bugs or due to `self` being deliberately altered, e.g. by invoking `super` in a Proc which is invoked via `instance_eval`.
+- `super` will locate the method via standard method search logic, beginning with the start class, and invoke it on  the `self` object
+ - TODO: expand on this
+
+Note that the odd Object clause above means you can invoke `super` with a `self` incompatible with the method context (e.g. by changing `self` through `instance_eval`), as long as the method context is a module method and the new `self` is an instance of Object.
 
 # Yield
 
