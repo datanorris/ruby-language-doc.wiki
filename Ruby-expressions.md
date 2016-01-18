@@ -377,6 +377,7 @@ The implementation of `return` is again somewhat buggy, but the intention appear
  - A block or def invocation whose variable context is accessible by the context which invoked a `class` or `module` expression whose local variable context is accessible by the `return`. This is applied transitively in the case of multiple nested `class`/`module` expressions
     - In other words, a `return` expression can cross a `class`/`module` expression to find what it's returning from - `class`/`module` is treated more like a dynamic context than a local context
 - `return` will return from the innermost of the eligible invocations that is still currently running. This can involve returning from multiple intermediate running methods as well e.g. a Proc may contain a return statement that returns from a method 4 steps up the program stack
+- If nothing is found which can be returned from (e.g. return is called from a Proc closure created inside a method which is no longer running), an error is raised
 
 Probably the most important bug is that you can't `return` from a lambda block which was invoked with the `yield` statement - this is fixed from Ruby 2.1.
 
