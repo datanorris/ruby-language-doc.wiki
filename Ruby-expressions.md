@@ -312,9 +312,17 @@ In the case of multiple `END{}` blocks, they will be executed in reverse of the 
 
 In all cases, if neither `<block>` nor a block call argument is provided, `super` will pass the block that was passed to the currently executing method (if any). If you wish to explicitly specify no block, give it a `&nil` block argument.
 
-The method to invoke is searched for as follows:
-- The method context defines the currently running method and the class/module it's attached to. If there is no method running, `super` will raise an error.
-- 
+First the "method context" of the `super` call must be discovered. The way Ruby does this is a bit confusing, inconsistent and buggy, but the intention is probably as follows:
+- A `super` call's method context can be defined by:
+ - Its local variable context, if that context is a `def` expression (i.e. basic method definition)
+ - Any of the contexts in its dynamic variable context stack, potentially, if the associated blocks were made into methods via the `define_method` API
+- Method context includes the name of the running method, and the class/module in which the running method's definition was found
+ - Method aliasing does not impact this - if a method alias is called, and the method contains a `super` call, `super` will invoke the superclass's version of the original method name, not the alias name
+- A variable context defines the method context only if it was created (i.e. when the code was invoked that created the context which the `super` call can now see) as a method call
+ - i.e. dynamic variable contexts created by blocks invoked by `yield` or `call` don't have associated method contexts - they only have method contexts if they are invoked by a method call when they've been `define_method`'d
+- The method context of a `super` call is the innermost method context on the dynamic variable context stack or, if none, the local variable context's method context
+- If no method context is found, `super` will raise an error.
+- Note that a Proc closure can contain a super call, and the closure will remember its method context
 
 
 # Yield
