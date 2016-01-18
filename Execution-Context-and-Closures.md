@@ -13,7 +13,7 @@ The local variable context defines the list of local variables that are availabl
 Specifically, the local variable context contains:
 - Local variables
 - Method formal arguments
-- The block passed in to the currently running method call, if any
+- The block passed in to the currently running method call, if any (note that local variable contexts created by `class` or `module` statements will adopt the block from the local variable context they are nested within, if any)
 - Some hidden "special variables":
  - The current local value of `$_` (i.e. last line read e.g. by `gets`)
  - The current local value of `$~` (i.e. last regular expression match object), and the associated values of:
