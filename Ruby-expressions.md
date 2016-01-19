@@ -369,22 +369,41 @@ Arguments to `return` must be in command call style, i.e. provided without enclo
 - If a single, non-splatted argument is provided, its value is the return value
 - If a set of hash associations is provided (and nothing else), the return value is a hash composed of them
 - Otherwise, the return value is an array containing the list of arguments (after splatting etc.)
+- If no args are provided, it returns `nil`
 
 The implementation of `return` is again somewhat buggy, but the intention appears to be an echo of the logic for `super`, as follows:
-- A `return` statement has the potential to return from any `def` unit or lambda block it is lexically enclosed by, limited only by the enclosing `def`. It can only return from the specific invocation of said `def`/blocks which created the unit of code containing the `return` - not just any invocation. Specifically, it can return from:
+- A `return` statement has the potential to return from any `def` unit or lambda block it is lexically enclosed by, limited only by an enclosing `def`. It can only return from the specific invocation of said `def`/blocks which created the unit of code containing the `return` - not just any invocation. Specifically, it can return from:
  - A block invocation whose corresponding dynamic variable context is accessible by the `return`
  - A `def` method invocation whose corresponding local variable context is accessible by the `return`
  - A block or def invocation whose variable context is accessible by the context which invoked a `class` or `module` expression whose local variable context is accessible by the `return`. This is applied transitively in the case of multiple nested `class`/`module` expressions
     - In other words, a `return` expression can cross a `class`/`module` expression to find what it's returning from - `class`/`module` is treated more like a dynamic context than a local context
-- `return` will return from the innermost of the eligible invocations that is still currently running. This can involve returning from multiple intermediate running methods as well e.g. a Proc may contain a return statement that returns from a method 4 steps up the program stack
+- `return` will return from the innermost of the eligible invocations that is still currently running. This can involve returning from multiple intermediate running methods/blocks as well e.g. a Proc may contain a return statement that returns from a method 4 steps up the program stack
 - If nothing is found which can be returned from (e.g. return is called from a Proc closure created inside a method which is no longer running), an error is raised
 
 Probably the most important bug is that you can't `return` from a lambda block which was invoked with the `yield` statement - this is fixed from Ruby 2.1.
 
 # Break
 
-   67        | keyword_break call_args
-  325        | keyword_break
+    break [ args ]
+
+The `break` expression can be used as follows:
+- If in the context of a lambda block, terminate that block, the same as `return`
+- If in the context of a non-lambda block, terminate the *method call which this block is lexically a part of*
+- If in the context of a while/until loop, terminate the loop
+
+Arguments to `break` determine the return value of the expression that `break` is terminating, and have the same rules as the arguments to `return`.
+
+The target of a `break` expression will be the innermost while/until loop or block lexically enclosing the `break` expression, limited only by an enclosing `def`. It is selected at compile time, and if not found causes a compile time error. The target is then processed as follows:
+- If a loop, the loop is terminated
+- If a lambda block, the block is terminated
+- If a non-lambda block, look at the invocation of the lexical parent context of the block i.e. the parent dynamic or local variable context of the block
+ - If the parent context is not currently running, raise an error
+ - If the parent context is currently running but it's not currently within the method call to which the block was passed, raise an error
+ - Otherwise (i.e. the parent context is currently in the method call to which the block was passed), terminate the method call. Note that this form will therefore terminate the block, its lexical parent method call, and in the case of Proc closures potentially multiple intermediate method/block invocations as well.
+
+There are some limitations on `break`:
+- It may not pass a singleton `class` expression - if a singleton `class` expression is nested between the `break` expression and its target, the target is not found and a compile time error is raised
+- It may not pass an "eval" boundary - you may not use an `eval` method to compile and run code containing a `break` expression in order to break out of a target outside that code
 
 # Next
 
