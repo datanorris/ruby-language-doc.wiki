@@ -416,9 +416,9 @@ There are some limitations on `break`:
 **Returns:** N/A
 
 `next` has the same rules as `break` except for how it processes its target:
-- If a `while`/`until` loop, the body of the loop is skipped and execution resumes with evaluating the loop's condition
-- If a `for` loop, the body of the loop is skipped an execution resumes with the `for` loop's next iteration
-- If a block (lambda or not), the block is terminated
+- If a `while`/`until` loop, the body of the loop is skipped and execution resumes with evaluating the loop's condition. The arguments passed to `next` have no effect.
+- If a `for` loop, the body of the loop is skipped an execution resumes with the `for` loop's next iteration. The arguments passed to `next` are the value of the `for` body which is returned to its iterator.
+- If a block (lambda or not), the block is terminated. The arguments are the value of the block.
 
 # Redo
 
