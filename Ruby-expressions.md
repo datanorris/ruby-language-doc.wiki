@@ -432,11 +432,20 @@ There are some limitations on `break`:
 
 # Retry
 
-  328        | keyword_retry
+    retry
+
+`retry` may be used in a `rescue` clause, in order to restart execution of the statement block which was covered by that rescue clause.
+
+`retry` may not be further nested inside:
+- Blocks/lambdas
+- `def`, `class` or `method` expressions
+- "Eval" boundaries (i.e. you may not invoke `eval 'retry'` or suchlike to compile code containing a retry which attempts to target a statement block outside of the compiled code
 
 # Comments
-\#
-=begin/=end
+
+Comments in Ruby take two forms:
+- When a `#` is encountered, the rest of the line is a comment
+- When the beginning of a line is `=begin`, all further text is a comment until a line is reached which begins in `=end`
 
 # Magic comments
 
