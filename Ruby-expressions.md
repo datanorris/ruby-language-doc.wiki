@@ -422,7 +422,13 @@ There are some limitations on `break`:
 
 # Redo
 
-  327        | keyword_redo
+    keyword_redo
+
+**Returns:** N/A
+
+`redo` has the same rules as `break` except that it accepts no arguments and for how it processes its target:
+- If a `while`/`until`/`for` loop, execution restarts at the start of the body of the loop.
+- If a block (lambda or not), execution restarts at the start of the block
 
 # Retry
 
