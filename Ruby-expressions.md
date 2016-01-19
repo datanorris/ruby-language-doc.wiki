@@ -363,6 +363,8 @@ If arguments are implicit, then the superclass method will be called with argume
 
     return [ <args> ]
 
+**Returns:** N/A
+
 Similar to a typical return statement, `return` is used to immediately exit from the currently running method or lambda block.
 
 Arguments to `return` must be in command call style, i.e. provided without enclosing parentheses. They take the same form as method call arguments, except that you may not pass a block or block argument to `return`. The arguments are used to determine the return value of the method call/lambda block being exited, as follows:
@@ -384,16 +386,18 @@ Probably the most important bug is that you can't `return` from a lambda block w
 
 # Break
 
-    break [ args ]
+    break [ <args> ]
+
+**Returns:** N/A
 
 The `break` expression can be used as follows:
 - If in the context of a lambda block, terminate that block, the same as `return`
 - If in the context of a non-lambda block, terminate the *method call which this block is lexically a part of*
-- If in the context of a while/until loop, terminate the loop
+- If in the context of a while/until/for loop, terminate the loop
 
 Arguments to `break` determine the return value of the expression that `break` is terminating, and have the same rules as the arguments to `return`.
 
-The target of a `break` expression will be the innermost while/until loop or block lexically enclosing the `break` expression, limited only by an enclosing `def`. It is selected at compile time, and if not found causes a compile time error. The target is then processed as follows:
+The target of a `break` expression will be the innermost while/until/for loop or block lexically enclosing the `break` expression, limited only by an enclosing `def`. It is selected at compile time, and if not found causes a compile time error. The target is then processed as follows:
 - If a loop, the loop is terminated
 - If a lambda block, the block is terminated
 - If a non-lambda block, look at the invocation of the lexical parent context of the block i.e. the parent dynamic or local variable context of the block
@@ -407,8 +411,14 @@ There are some limitations on `break`:
 
 # Next
 
-   68        | keyword_next call_args
-  326        | keyword_next
+    next [ <args> ]
+
+**Returns:** N/A
+
+`next` has the same rules as `break` except for how it processes its target:
+- If a `while`/`until` loop, the body of the loop is skipped and execution resumes with evaluating the loop's condition
+- If a `for` loop, the body of the loop is skipped an execution resumes with the `for` loop's next iteration
+- If a block (lambda or not), the block is terminated
 
 # Redo
 
