@@ -445,9 +445,25 @@ There are some limitations on `break`:
 
 Comments in Ruby take two forms:
 - When a `#` is encountered, the rest of the line is a comment
-- When the beginning of a line is `=begin`, all further text is a comment until a line is reached which begins in `=end`
+- When the beginning of a line is `=begin` (followed by whitespace or end of line), all further text is a comment until a line is reached which begins in `=end` (followed by whitespace or end of line)
 
 # Magic comments
+
+Magic comments are Ruby `#` comments which include special syntax to declare the encoding of the source file or change other parameters. They take the following form of comments which contain somewhere within a set of name-value pairs as follows:
+
+    -*- [ <name> : <value> ] [ ; ] [ <name> : <value> ] ... -*-
+
+`<value>` may be:
+- Any string of characters excluding whitespace, `"` and `;`
+- Any string of characters within double-quotes - all backslash-escaped characters are interpreted as themselves
+
+<name> is case insensitive.
+
+Recognised names include:
+- `encoding`, `coding`: declares `<value>` to be the encoding of the source file. This magic comment may only appear in a comment on the first line of the source file (excluding any `#!` shebang line if present), and the comment must be preceded by nothing but whitespace
+- `warn-indent`, `warn_indent`: `<value>` is case-insensitive and either `true` or `false`, to enable or disable issuing warnings about code indenting mismatches
+
+Encoding magic comments are also permitted in a looser form, possibly for backward compatibility - they will be interpreted even if the comment doesn't contain full magic comment syntax, but only contains somewhere (insensitively) `coding : <value>` or `coding = <value>`.
 
 # Special variables
 __ENCODING__
