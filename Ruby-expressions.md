@@ -466,11 +466,15 @@ Recognised names include:
 Encoding magic comments are also permitted in a looser form, possibly for backward compatibility - they will be interpreted even if the comment doesn't contain full magic comment syntax, but only contains somewhere (insensitively) `coding : <value>` or `coding = <value>`.
 
 # Special variables
-__ENCODING__
-__FILE__
-__LINE__
-self
+
+The following special variables exist:
+- `__ENCODING__` is the character encoding of the current ruby source file
+- `__FILE__` is the name of the current ruby source file
+- `__LINE__` is the line number of the current line of code in the source file
+- `self` is value of self
 
 # Embedded data
 
-__END__
+`__END__`
+
+TODO
