@@ -1,0 +1,81 @@
+# Class-defined operators
+
+## Unary operators
+
+- (unary minus)
++ (unary +)
+~
+
+!
+not
+
+## Binary arithmetic operators
+
+& (binary & or formal block arg)
+- (binary minus)
+%
+* (binary *)
+**
+/ (binary /)
+^
+|
++ (binary +)
+<< (left shift)
+>>
+
+
+## Match operators
+
+=~
+!~
+
+## Comparison operators
+
+>
+<
+>=
+<=
+<=>
+==
+!=
+===
+
+# Language-defined operators
+
+## Assignment
+
+=
+
+## Complex assignment
+
+&&=
+||=
+
+|=
+%=
+&=
+**=
+*=
+^=
+-=
++=
+/=
+<<=
+>>=
+
+## Logical operators
+
+&&
+||
+? (ternary ?:)
+and
+or
+
+## defined?
+
+defined?
+
+## Range constructors
+
+..
+...
