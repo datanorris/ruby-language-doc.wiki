@@ -178,45 +178,22 @@ Specifically, a block formal argument will be assigned as follows:
 - If a block call argument was provided in the method call (i.e. the block was provided indirectly), the Proc object from the block call argument will be assigned to the block formal argument
 
 ## Multiple-assignment arguments
-These are similar to a multiple-assignment statement, in that they allow a call argument to be treated as an array and its contents to be assigned to arguments nested in the multiple-assignment argument.
+These are similar to a multiple left-hand-side assignment expression, in that they allow a call argument to be treated as an array and its contents to be assigned to arguments nested in the multiple-assignment argument.
 
-A multiple-assignment argument is defined by at least 1 of the following nested argument elements, comma-separated and in order, written between `(` and `)`:
-- 0 or more nested mandatory arguments, which may be (in any order):
- - Simple nested mandatory arguments
- - Multiple-assignment nested mandatory arguments
-- 0 or 1 nested rest argument, which may be:
- - A regular nested rest argument, which is written as an argument name prefixed by `*` (e.g. `*rest`)
- - An anonymous nested rest argument, which is written as `*`
-- If a rest argument is present
- - 0 or more nested post arguments, which have the same form as nested mandatory arguments
+A multiple-assignment argument is enclosed between `(` and `)` and has the same form as the left-hand-side of a multiple left-hand-side assignment expression, with these exceptions:
+ - Instead of variable references, simple arguments are used
+ - Trailing `,`s are neither permitted nor required
+ - The optional outer enclosing `(` and `)` rule does not apply
 
-Nested multiple-assignment arguments have the same form as multiple-assignment arguments.
-
-A call argument is applied to a multiple-assignment argument as follows:
-- Convert to Array if necessary:
- - If the call argument is already an Array or an instance of a subclass of Array, OK
- - Otherwise, conversion to an Array is attempted by calling the `to_ary` method on the call argument
-    - If the `to_a` method call fails to resolve or returns `nil`, the conversion has failed
-    - If the returned object from `to_a` is not a subclass of Array, an exception is thrown
-    - Otherwise, OK
- - If the conversion failed (without throwing an exception), then the conversion is effected by creating a new array of 1 element, which is the call argument
-- The contents of the call argument array are assigned to:
- - nested mandatory arguments, from left to right, then
- - nested post arguments, from left to right
- - if there are fewer elements in the array than there are mandatory/post arguments, the unset arguments are set to `nil`
-- Any remaining arguments are:
- - ignored, if there is no rest argument or an anonymous rest argument
- - otherwise, compiled into an array which is assigned to the rest argument
-- If there is a regular rest argument and no array elements to assign to it, it is assigned an empty array
-- If there are nested multiple-assignment arguments in mandatory or post, this array conversion and assignment process is repeated for them
+A call argument is applied to a multiple-assignment argument using the same process as for a value being assigned in a multiple left-hand-side assignment expression.
 
 For an illustrative example, we'll define the following method with 4 multiple-assignment arguments:
 
     def test_multiple_assignment (
-        (a1, a2, a3, *a4, a5, a6, a7), # nested multiple assignment 1
-        (b1, *, b2),                   # nested multiple assignment 2
-        (c1, (c2, *c3, c4), c5),       # nested multiple assignment 3
-        (d1, d2, d3, d4, d5, d6, d7)   # nested multiple assignment 4
+        (a1, a2, a3, *a4, a5, a6, a7), # multiple assignment argument 1
+        (b1, *, b2),                   # multiple assignment argument 2
+        (c1, (c2, *c3, c4), c5),       # multiple assignment argument 3
+        (d1, d2, d3, d4, d5, d6, d7)   # multiple assignment argument 4
     )
       ...
     end
