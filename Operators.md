@@ -223,18 +223,16 @@ The `defined?` operator is used to test whether `<expr>` is defined. `<expr>` is
 `self`|Always|`"self"`
 `true`|Always|`"true"`
 `false`|Always|`"false"`
+An array literal|Every element within is `defined?` (short-circuiting on the first failure)|`"expression"`
 A local variable|Always (a local variable which is not defined is a method call)|`"local-variable"`
 An instance variable|The variable is found|`"instance-variable"`
 A class variable|The variable is found|`"class-variable"`
-`$&`, ---$`---, `$'`, `$"`, backreferences|The variable is not `nil`|`"global-variable"`
+`$&`, ```$` ```, `$'`, `$"`, backreferences|The variable is not `nil`|`"global-variable"`
 An other global variable|The variable exists (except for where it has been referenced but never assigned to)|`"global-variable"`
 An implicitly-namespaced constant|The constant is defined according to constant-defined logic|`"constant"`
 An explicitly-namespaced constant|The namespace is `defined?` and (after evaluating it) the constant is defined on it according to constant-defined logic|`"constant"`
 An assignment expression|Always|`"assignment"`
-An array literal|Every element within is `defined?` (short-circuiting on the first failure)|`"expression"`
 Any other|Always|`"expression"` 
-
- - NODE_STR/LIT/ZARRAY/AND/OR/other - ""expression""
 
  - DEFINED_FUNC: rb_method_boundp(CLASS_OF(scope), obj, 0 (any visibility)) => ""method""
  - DEFINED_METHOD:
