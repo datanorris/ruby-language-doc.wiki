@@ -352,6 +352,8 @@ Array sets translate into array set method calls as though using full call style
 
 The arguments passed are similar to the array reference method, however in addition the value to be assigned is appended to the right of all the other arguments except for any block argument provided (but including any hash created by hash associations in the arguments)
 
+Note that as a special exception to normal visibility rules, an invocation on `self` (e.g. `self[arg] = value`) will be treated as a function call and therefore can call the array set method irrespective of its visibility. However, this only works for the '=' operator, not for any complex assignment operators.
+
 # Other operator methods
 There are no special rules for what formal arguments you may use in defining operator methods.
 
