@@ -166,7 +166,7 @@ Specific behaviour for `a ||= b`:
 
 Similar to other languages, in that it returns a truthy value if both operands are truthy, and a falsy value otherwise. Uses short-circuit evaluation - the second operand is not evaluated if the first is falsy. Typically used to test whether two values are both truthy, however can also be used to evaluate the second value on the condition that the first one is truthy.
 
-`a && b` is therefore equivalent to:
+`a && b` therefore behaves like:
 
     (
       tmp = a
@@ -188,7 +188,7 @@ Both `&&`, `and` forms of the operator have the same meaning, however they have 
 
 Similar to other languages, in that returns a truthy value if one of the operands is truthy, and a falsy value otherwise. Uses short-circuit evaluation - the second operand is not evaluated if the first is truthy. Typically used to test whether at least one of two values is truthy, however can also be used to evaluate the second value on the condition that the first one is falsy.
 
-`a || b` is therefore equivalent to:
+`a || b` therefore behaves like:
 
     (
       tmp = a
@@ -203,17 +203,68 @@ Both `||`, `or` forms of the operator have the same meaning, however they have d
 
 ### Ternary ?:
 
-? (ternary ?:)
+    <cond> ? <value-if-true> : <value-if-false>
+
+**Returns:** see `if` expression
+
+Standard ternary operator - equivalent to `if <cond> then <value-if-true> else <value-if-false> end`, including the special condition processing that applies to `if` expressions
 
 ## defined?
 
-defined?
+    defined? <expr>
 
- - local variable - OK
- - DEFINED_IVAR: @ivar exists
- - DEFINED_CVAR: @@cvar exists
- - DEFINED_GVAR: $gvar exists, excluding if it's got undef_getter (i.e. perhaps it was aliased or traced but never assigned
- - DEFINED_CONST: vm_get_ev_const(..., scope, obj, 1 (defined?)) => "constant"
+**Returns:** `nil` if undefined, otherwise a String (see below)
+
+The `defined?` operator is used to test whether `<expr>` is defined. `<expr>` is not evaluated, its structure is examined at runtime to determine whether it is defined. If not, it returns `nil`, otherwise it returns a String. The behaviour of `defined?` based on the `<expr>` that is passed to it is described below:
+
+\<expr\>|Is defined if|Return value
+---|---|---
+`nil`|Always|`"nil"`
+`self`|Always|`"self"`
+`true`|Always|`"true"`
+`false`|Always|`"false"`
+A local variable|Always (a local variable which is not defined is a method call)|`"local-variable"`
+An instance variable|The variable is found|`"instance-variable"`
+A class variable|The variable is found|`"class-variable"`
+`$&`, ---$`---, `$'`, `$"`, backreferences|The variable is not `nil`|`"global-variable"`
+An other global variable|The variable exists (except for where it has been referenced but never assigned to)|`"global-variable"`
+An implicitly-namespaced constant|The constant is defined according to constant-defined logic|`"constant"`
+An explicitly-namespaced constant|The namespace is `defined?` and (after evaluating it) the constant is defined on it according to constant-defined logic|`"constant"`
+An assignment expression|Always|`"assignment"`
+An array literal|Every element within is `defined?` (short-circuiting on the first failure)|`"expression"`
+Any other|Always|`"expression"` 
+
+ - NODE_STR/LIT/ZARRAY/AND/OR/other - ""expression""
+
+ - DEFINED_FUNC: rb_method_boundp(CLASS_OF(scope), obj, 0 (any visibility)) => ""method""
+ - DEFINED_METHOD:
+   - me = rb_method_entry(CLASS_OF(scope), obj)
+   - if me is public or protected and rb_obj_is_kind_of(GET_SELF(), rb_class_real(CLASS_OF(scope))), ""method""
+   - if scope.respond_to_missing?(obj, false) => ""method""
+ - DEFINED_YIELD: GET_BLOCK_PTR() => ""yield""
+ - DEFINED_ZSUPER:
+   - climb GET_ISEQ()'s ->parent_iseqs until one has defined_method_id
+   - rb_method_boundp(vm_search_normal_superclass(iseq->klass, GET_SELF()), iseq->defined_method_id, 0 (any visibility)) => ""super""
+
+" - NODE_[FV]?CALL/ATTRASGN:
+   - if ->nd_args
+     - defined_expr(->nd_args, Qfalse) // will deep-dive into simple arg NODE_ARRAYS but not for other types of args
+     - emit branchunless(lfinish[1]) (creating lfinish[1] if necessary)
+   - if we're a self call (i.e. [FV]CALL or ATTRASGN with ->nd_recv==1)
+     - emit putself
+     - emit defined(DEFINED_FUNC, ->nd_mid)
+   - otherwise
+     - defined_expr(->nd_recv, Qfalse)
+     - emit branchunless(lfinish[1]) (creating lfinish[1] if necessary)
+     - COMPILE(->nd_recv)
+     - emit defined(DEFINED_METHOD, ->nd_mid)
+   - return
+ - NODE_YIELD - emit putnil, defined(DEFINED_YIELD, 0), return
+ - NODE_Z?SUPER - emit putnil, defined(DEFINED_ZSUPER, 0), return
+if we have a string (always by this point?):
+ - if needstr != Qfalse, emit putstring(str), otherwise emit putobject(Qtrue)"
+
+No exceptions
 
 ## Range constructors
 
