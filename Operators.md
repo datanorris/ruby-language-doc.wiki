@@ -223,7 +223,7 @@ The `defined?` operator is used to test whether `<expr>` is defined. `<expr>` is
 `self`|Always|`"self"`
 `true`|Always|`"true"`
 `false`|Always|`"false"`
-An array literal|Every element within is `defined?` (short-circuiting on the first failure)|`"expression"`
+An array literal|If contains other than simple (non splat/hash) elements, or every element within is `defined?` (short-circuiting on the first failure)|`"expression"`
 A local variable|Always (a local variable which is not defined is a method call)|`"local-variable"`
 An instance variable|The variable is found|`"instance-variable"`
 A class variable|The variable is found|`"class-variable"`
@@ -231,10 +231,17 @@ A class variable|The variable is found|`"class-variable"`
 An other global variable|The variable exists (except for where it has been referenced but never assigned to)|`"global-variable"`
 An implicitly-namespaced constant|The constant is defined according to constant-defined logic|`"constant"`
 An explicitly-namespaced constant|The namespace is `defined?` and (after evaluating it) the constant is defined on it according to constant-defined logic|`"constant"`
+An implicitly-targeted method call|If the method is defined for `self`, it isn't flagged "not implemented", and if all its arguments are mandatory, they are all defined (short-circuiting on the first failure)|`"method"`
+An explicitly-targeted method call|If the target is defined and, after evaluating it, the method is defined for it, it isn't flagged "not implemented", and if all its arguments are mandatory, they are all defined (short-circuiting on the first failure)|`"method"`
 An assignment expression|Always|`"assignment"`
 Any other|Always|`"expression"` 
 
- - DEFINED_FUNC: rb_method_boundp(CLASS_OF(scope), obj, 0 (any visibility)) => ""method""
+
+" - NODE_[FV]?CALL/ATTRASGN:
+   - if we're a self call (i.e. [FV]CALL or ATTRASGN with ->nd_recv==1)
+   - otherwise
+   - return
+
  - DEFINED_METHOD:
    - me = rb_method_entry(CLASS_OF(scope), obj)
    - if me is public or protected and rb_obj_is_kind_of(GET_SELF(), rb_class_real(CLASS_OF(scope))), ""method""
@@ -244,19 +251,7 @@ Any other|Always|`"expression"`
    - climb GET_ISEQ()'s ->parent_iseqs until one has defined_method_id
    - rb_method_boundp(vm_search_normal_superclass(iseq->klass, GET_SELF()), iseq->defined_method_id, 0 (any visibility)) => ""super""
 
-" - NODE_[FV]?CALL/ATTRASGN:
-   - if ->nd_args
-     - defined_expr(->nd_args, Qfalse) // will deep-dive into simple arg NODE_ARRAYS but not for other types of args
-     - emit branchunless(lfinish[1]) (creating lfinish[1] if necessary)
-   - if we're a self call (i.e. [FV]CALL or ATTRASGN with ->nd_recv==1)
-     - emit putself
-     - emit defined(DEFINED_FUNC, ->nd_mid)
-   - otherwise
-     - defined_expr(->nd_recv, Qfalse)
-     - emit branchunless(lfinish[1]) (creating lfinish[1] if necessary)
-     - COMPILE(->nd_recv)
-     - emit defined(DEFINED_METHOD, ->nd_mid)
-   - return
+
  - NODE_YIELD - emit putnil, defined(DEFINED_YIELD, 0), return
  - NODE_Z?SUPER - emit putnil, defined(DEFINED_ZSUPER, 0), return
 if we have a string (always by this point?):
