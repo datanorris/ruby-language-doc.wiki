@@ -18,7 +18,7 @@ Specifically, the local variable context contains:
  - The current local value of `$_` (i.e. last line read e.g. by `gets`)
  - The current local value of `$~` (i.e. last regular expression match object), and the associated values of:
     - `$&` - the substring that was matched by the pattern
-    - ~~~$`~~~ - the portion of the input string before the matched substring
+    -  ```$` ``` - the portion of the input string before the matched substring
     - `$'` - the portion of the input string after the matched substring
     - `$+` - the substring matching the last parenthesized subexpression in the pattern that was successfully matched
     - `$1`, `$2` etc. - "backreferences" to the substring matching the numbered parenthesized subexpression
