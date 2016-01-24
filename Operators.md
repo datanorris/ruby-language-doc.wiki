@@ -231,33 +231,20 @@ A class variable|The variable is found|`"class-variable"`
 An other global variable|The variable exists (except for where it has been referenced but never assigned to)|`"global-variable"`
 An implicitly-namespaced constant|The constant is defined according to constant-defined logic|`"constant"`
 An explicitly-namespaced constant|The namespace is `defined?` and (after evaluating it) the constant is defined on it according to constant-defined logic|`"constant"`
+Any type of method call with a block|Always|`"expression"`
 An implicitly-targeted method call|If the method is defined for `self`, it isn't flagged "not implemented", and if all its arguments are mandatory, they are all defined (short-circuiting on the first failure)|`"method"`
-An explicitly-targeted method call|If the target is defined and, after evaluating it, the method is defined for it, it isn't flagged "not implemented", and if all its arguments are mandatory, they are all defined (short-circuiting on the first failure)|`"method"`
-An assignment expression|Always|`"assignment"`
-Any other|Always|`"expression"` 
+An array reference on `self`|As above for the array reference method|`"method"`
+A simple assignment to an array/attribute reference on `self`|As above for the array/attribute set method|`"method"`
+An explicitly-targeted method call|If the target is defined and, after evaluating it, the method is defined for it and its visibility makes it accessible from the current scope, or `respond_to_missing?(:method, false)` on the target indicates it responds, and if all its arguments are mandatory, they are all defined (short-circuiting on the first failure)|`"method"`
+An array reference on other than `self`|As above for the array reference method|`"method"`
+A simple assignment to an array/attribute reference on other than `self`|As above for the array/attribute set method|`"method"`
+A class-defined operator expression|As above for the operator method|`"method"`
+A `yield` expression|If there is a block passed to the current method|`"yield"`
+A `super` expression|If the super call would resolve according to normal logic, except no `method_missing`, "not implemented" methods are counted undefined, and buggy interactions with `define_method`|`"super"`
+Any other assignment expression|Always|`"assignment"`
+Any other expression|Always|`"expression"` 
 
-
-" - NODE_[FV]?CALL/ATTRASGN:
-   - if we're a self call (i.e. [FV]CALL or ATTRASGN with ->nd_recv==1)
-   - otherwise
-   - return
-
- - DEFINED_METHOD:
-   - me = rb_method_entry(CLASS_OF(scope), obj)
-   - if me is public or protected and rb_obj_is_kind_of(GET_SELF(), rb_class_real(CLASS_OF(scope))), ""method""
-   - if scope.respond_to_missing?(obj, false) => ""method""
- - DEFINED_YIELD: GET_BLOCK_PTR() => ""yield""
- - DEFINED_ZSUPER:
-   - climb GET_ISEQ()'s ->parent_iseqs until one has defined_method_id
-   - rb_method_boundp(vm_search_normal_superclass(iseq->klass, GET_SELF()), iseq->defined_method_id, 0 (any visibility)) => ""super""
-
-
- - NODE_YIELD - emit putnil, defined(DEFINED_YIELD, 0), return
- - NODE_Z?SUPER - emit putnil, defined(DEFINED_ZSUPER, 0), return
-if we have a string (always by this point?):
- - if needstr != Qfalse, emit putstring(str), otherwise emit putobject(Qtrue)"
-
-No exceptions
+Note that in some circumstances `defined?` evaluates part of its expression. If this evaluation raises an exception, `defined?` will catch this exception and return `nil`.
 
 ## Range constructors
 
