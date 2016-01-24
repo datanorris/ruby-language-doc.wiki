@@ -122,34 +122,98 @@ Some examples:
     a, b = [1, 2, 3] # a = 1, b = 2
     a, *, (b, c) = [1, 2, 3, [4, 5]] # a = 1, b = 4, c = 5
 
-## Complex assignment
+## Complex assignment - binary arithmetic operators
 
-&&=
-||=
+    <lhs> <op>= <value>
 
-|=
-%=
-&=
-**=
-*=
-^=
--=
-+=
-/=
-<<=
->>=
+**Returns:** the value of <lhs> after the expression is processed
+
+There are complex assignment forms for all the binary arithmetic operators, formed by writing an `=` on the end of the operator e.g. `+=`. For these operators, an expression `a <op>= b` is equivalent to `a = a <op> b`, e.g. `a += b` is equivalent to `a = a + b`.
+
+All complex assignments may not have multiple left- or right-hand-sides, and they may not have explicitly-scoped constant references on their left-hand-side.
+
+## Complex assignment - logical operators
+
+    <lhs> &&= <value>
+    <lhs> ||= <value>
+
+**Returns:** the value of <lhs> after the expression is processed
+
+Mostly, these are similar to other complex assignment operators (i.e. `a &&= b` is like `a = a && b`), except:
+- If the expression is short circuited and `<value>` is never evaluated, then the assignment is not performed at all, which has implications for assignments that may have side effects, especially:
+ - global variable assignments may cause trace procedures to be invoked
+ - constant assignments may assign to a different constant than the one that is accessed
+ - attribute and array reference assignments invoke methods to perform the assignment, which may have whatever side effects they like
+- In some cases, the `||=` expression has the ability to determine that `<lhs>` is falsy when it's not defined at all - so it assigns to the `<lhs>` when other complex assignments would throw an exception
+
+Specific behaviour for `a &&= b`:
+- If `a` is other than a local variable, equivalent to `a && (a = b)`, i.e. doesn't assign if `a` is falsy
+- If `a` is a local variable, it is equivalent to `a && (a = b)` except that if `a` was not defined before the expression, `a &&= b` defines it and therefore doesn't cause a syntax error (whereas `a && (a = b)` would cause a syntax error). Since assigning to local variables has no side effects, you might say this form is equivalent to `a = a && b` even though an assignment is not performed if `a` is falsy
+
+Specific behaviour for `a ||= b`:
+- If `a` is an array or attribute reference, equivalent to `a || (a = b)`, i.e. doesn't assign if `a` is truthy
+- If `a` is a local variable, it is equivalent to `a || (a = b)` except that if `a` was not defined before the expression, `a ||= b` defines it and therefore doesn't cause a syntax error (whereas `a || (a = b)` would cause a syntax error). Since assigning to local variables has no side effects, you might say this form is equivalent to `a = a || b` even though an assignment is not performed if `a` is truthy
+- If `a` is a global variable, instance variable, class variable, or (implicitly namespaced) constant, it will also test to see if the referenced variable is defined and, if not, perform the assignment i.e. it's equivalent to `(defined? a && a) || (a = b)`. For undefined global variables, this appears to make no difference as they return `nil` anyway, but for the others it prevents an exception being thrown due to the variables being undefined
 
 ## Logical operators
 
-&&
-||
+### Logical and
+
+    <value> && <value>
+    <value> and <value>
+
+**Returns:** the left value, if falsy, otherwise the right value
+
+Similar to other languages, in that it returns a truthy value if both operands are truthy, and a falsy value otherwise. Uses short-circuit evaluation - the second operand is not evaluated if the first is falsy. Typically used to test whether two values are both truthy, however can also be used to evaluate the second value on the condition that the first one is truthy.
+
+`a && b` is therefore equivalent to:
+
+    (
+      tmp = a
+      if tmp
+        b
+      else
+        tmp
+      end
+    )
+
+Both `&&`, `and` forms of the operator have the same meaning, however they have different positions in the syntax grammar and precedence.
+
+### Logical or
+
+    <value> || <value>
+    <value> or <value>
+
+**Returns:** the left value, if truthy, otherwise the right value
+
+Similar to other languages, in that returns a truthy value if one of the operands is truthy, and a falsy value otherwise. Uses short-circuit evaluation - the second operand is not evaluated if the first is truthy. Typically used to test whether at least one of two values is truthy, however can also be used to evaluate the second value on the condition that the first one is falsy.
+
+`a || b` is therefore equivalent to:
+
+    (
+      tmp = a
+      unless tmp
+        b
+      else
+        tmp
+      end
+    )
+
+Both `||`, `or` forms of the operator have the same meaning, however they have different positions in the syntax grammar and precedence.
+
+### Ternary ?:
+
 ? (ternary ?:)
-and
-or
 
 ## defined?
 
 defined?
+
+ - local variable - OK
+ - DEFINED_IVAR: @ivar exists
+ - DEFINED_CVAR: @@cvar exists
+ - DEFINED_GVAR: $gvar exists, excluding if it's got undef_getter (i.e. perhaps it was aliased or traced but never assigned
+ - DEFINED_CONST: vm_get_ev_const(..., scope, obj, 1 (defined?)) => "constant"
 
 ## Range constructors
 
