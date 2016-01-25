@@ -246,12 +246,52 @@ Any other expression|Always|`"expression"`
 
 Note that in some circumstances `defined?` evaluates part of its expression. If this evaluation raises an exception, `defined?` will catch this exception and return `nil`.
 
-## Range constructors
+## Double-dot and triple-dot
 
-Also for flipflops
+    <from-value> .. <to-value>
+    <from-value> ... <to-value>
 
-..
-...
+These operators serve 2 different functions.
+
+### Range constructors
+
+**Returns:** a Range object
+
+These operators are normally Range constructors, and are equivalent to the default implementations of:
+- For `..`, `Range.new(<from-value>, <to-value>, false)`
+- For `...`, `Range.new(<from-value>, <to-value>, true)`
+
+### Flip-flops
+
+**Returns:** the flip-flop's state
+
+If these operators appear (in some circumstances) within the conditional expression of `if`, `elsif`, `unless`, `while`, `until`, `?:`, `not` and `!`, they are flip-flops, not range constructors.
+
+Flip-flops create a special hidden variable in the local variable context, which is used to keep track of whether the flip-flop is "on" or "off" - it is this state which is returned as the value of the flip-flop. A flip-flop starts its life "off", and will be "on" from the point when the `<from-value>` expression is truthy up to and including the point where the `<to-value>` is truthy. The difference between the two forms is that for `...`, the `<to-value>` expression will not be evaluated when the `<from-value>` first becomes truthy i.e. if both values become truthy at the same time, this will not cause the flip-flop to be switched "off" after once being reported "on".
+
+If either value is an Fixnum integer literal, it is equivalent to comparing via `==` to `$.` i.e. `3` is equivalent to `3 == $.`.
+
+A flip-flop is not a Ruby value and can't be manipulated as such - they are purely a feature of conditional expressions.
+
+Here is some Ruby code describing the behaviour of flip-flops, assuming `tmp` is a local context variable.
+
+    changed = false
+
+    unless tmp # flip-flop is off
+      if from_value
+        tmp = true
+        changed = true
+      end
+    end
+
+    if tmp && !(changed && operator == "...") # flip-flop is on, but don't try to switch off if it was just switched on and operator is "..."
+      if to_value
+        tmp = false
+        changed = true
+      end
+    end
+
+    (!tmp && changed) ? true : tmp # report "on" up to and including the moment it's switched "off"
 
 # Operator precedence
 Broadly, the following table describes the precedence of Ruby operators.
