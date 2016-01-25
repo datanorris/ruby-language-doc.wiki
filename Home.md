@@ -12,3 +12,5 @@ Ruby Elements
 - [[Execution Context and Closures]]
 - [[Variables, Constants and Namespaces]]
 - [[Types and Literals]]
+- [[Ruby Expressions]]
+- [[Operators]]
