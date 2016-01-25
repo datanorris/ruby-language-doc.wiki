@@ -10,12 +10,44 @@ Because operator behaviour is defined by API, not language, I won't try to descr
 
 ## Unary operators
 
-- (unary minus)
-+ (unary +)
-~
+### Unary minus
 
-!
-not
+    - <value>
+
+    Implements <value>.-@()
+
+### Unary plus
+
+    + <value>
+
+    Implements <value>.+@()
+
+### Unary complement
+
+    ~ <value>
+
+    Implements <value>.~()
+
+For integers, a standard complement operator. For regular expressions, performs a match to the last line.
+
+Class|Action
+---|---
+Fixnum|Returns one's complement of `<value>`
+Bignum|Returns one's complement of `<value>` (bignums are conceptually of infinite length)
+Regexp|Returns the default implementation of `<value> =~ $_`
+
+### Unary not
+
+    ! <value>
+    not <value>
+
+    Implements <value>.!()
+
+A standard logical "not" operator.
+
+Class|Action
+---|---
+Object|Returns `true` if `<value>` is falsy, otherwise false
 
 ## Binary arithmetic operators
 
