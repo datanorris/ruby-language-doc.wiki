@@ -1,5 +1,13 @@
 # Class-defined operators
 
+Most of the operators in Ruby have behaviour defined by the class of the object they are applied to, when the class implements the operator's method.
+
+Specifically:
+- For unary operators, the operator's method is invoked on the operand e.g. `!a` is equivalent to `a.!()`
+- For binary operators, the operator's method is invoked on the left operand with a single argument of the right operand, e.g. `a + b` is equivalent to `a.+(b)`
+
+Because operator behaviour is defined by API, not language, I won't try to describe them exhaustively here, but I will give an overview of their behaviour for core classes.
+
 ## Unary operators
 
 - (unary minus)
