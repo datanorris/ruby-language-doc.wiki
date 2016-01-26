@@ -23,7 +23,7 @@ Class|Action
 Numeric|Returns `0 - <value>`
 Fixnum|Returns negation of `<value>`
 Float|Returns negation of `<value>`
-Bignum||Returns negation of `<value>`
+Bignum|Returns negation of `<value>`
 Complex|Returns negation of `<value>`
 
 ### Unary plus
