@@ -16,11 +16,27 @@ Because operator behaviour is defined by API, not language, I won't try to descr
 
     Implements <value>.-@()
 
+Standard unary minus operator.
+
+Class|Action
+---|---
+Numeric|Returns `0 - <value>`
+Fixnum|Returns negation of `<value>`
+Float|Returns negation of `<value>`
+Bignum||Returns negation of `<value>`
+Complex|Returns negation of `<value>`
+
 ### Unary plus
 
     + <value>
 
     Implements <value>.+@()
+
+Standard unary plus operator.
+
+Class|Action
+---|---
+Numeric|Returns `<value>`
 
 ### Unary complement
 
