@@ -73,6 +73,15 @@ Object|Returns `true` if `<value>` is falsy, otherwise false
 
     Implements <left-value>.+(<right_value>)
 
+Standard addition operator for Numerics. Standard concatenation operator for Arrays and Strings. Add seconds for Time.
+
+Class|Action
+---|---
+Fixnum, Bignum, Rational, Float, Complex|Returns the addition of left and right Numeric values. Can add 2 values each of any Numeric class, and it will "upgrade" one of the operands to match the class of the other (in the order listed here)
+Array|Returns the concatenation of the left and right Array values. Right operand can be implicitly converted with `to_ary`
+String|Returns the concatenation of the left and right String values. Right operand can be implicitly converted with `to_str`
+Time|Returns a Time object resulting in adding the Numeric right value, in seconds, to the Time object
+
 ### Binary minus
 
     <left-value> - <right-value>
