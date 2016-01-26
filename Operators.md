@@ -67,18 +67,65 @@ Object|Returns `true` if `<value>` is falsy, otherwise false
 
 ## Binary arithmetic operators
 
-& (binary & or formal block arg)
-- (binary minus)
-%
-* (binary *)
-**
-/ (binary /)
-^
-|
-+ (binary +)
-<< (left shift)
->>
+### Binary plus
 
+    <left-value> + <right-value>
+
+    Implements <left-value>.+(<right_value>)
+
+### Binary minus
+
+    <left-value> - <right-value>
+
+    Implements <left-value>.-(<right_value>)
+
+### Binary multiply
+
+    <left-value> * <right-value>
+
+    Implements <left-value>.*(<right_value>)
+
+### Binary divide
+
+    <left-value> / <right-value>
+
+    Implements <left-value>./(<right_value>)
+
+### Binary modulus
+
+    <left-value> % <right-value>
+
+    Implements <left-value>.%(<right_value>)
+
+### Binary power
+
+    <left-value> ** <right-value>
+
+    Implements <left-value>.**(<right_value>)
+
+### Binary bitwise or
+
+    <left-value> | <right-value>
+
+    Implements <left-value>.|(<right_value>)
+
+### Binary bitwise xor
+
+    <left-value> ^ <right-value>
+
+    Implements <left-value>.^(<right_value>)
+
+### Binary left shift
+
+    <left-value> << <right-value>
+
+    Implements <left-value>.<<(<right_value>)
+
+### Binary right shift
+
+    <left-value> >> <right-value>
+
+    Implements <left-value>.>>(<right_value>)
 
 ## Match operators
 
