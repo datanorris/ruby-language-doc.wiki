@@ -118,11 +118,24 @@ String|Right value is a Numeric, returns a String that is the concatenation of t
 
     Implements <left-value>./(<right_value>)
 
+Standard division operator for Numerics.
+
+Class|Action
+---|---
+Fixnum, Bignum, Rational, Float, Complex|Returns the division of left and right Numeric values. Can divide 2 values each of any Numeric class, and it will "upgrade" one of the operands to match the class of the other (in the order listed here)
+
 ### Binary modulus
 
     <left-value> % <right-value>
 
     Implements <left-value>.%(<right_value>)
+
+Standard modulus operator for Numerics (except Complex). For Strings, acts like `sprintf` with the left value being the format string and the right value being arguments.
+
+Class|Action
+---|---
+Fixnum, Bignum, Rational, Float|Returns the modulus of left and right Numeric values. Can modulo 2 values each of any Numeric class, and it will "upgrade" one of the operands to match the class of the other (in the order listed here)
+String|Returns sprintf(<left-value>, *<right-value>)
 
 ### Binary power
 
