@@ -88,11 +88,29 @@ Time|Returns a Time object resulting in adding the Numeric right value, in secon
 
     Implements <left-value>.-(<right_value>)
 
+Standard subtraction operator for Numerics. For Arrays, returns an Array containing the left value's items excluding the right value's items. For Time, subtract another Time and get # seconds, or subtract # seconds and get a Time.
+
+Class|Action
+---|---
+Fixnum, Bignum, Rational, Float, Complex|Returns the subtraction of left and right Numeric values. Can subtract 2 values each of any Numeric class, and it will "upgrade" one of the operands to match the class of the other (in the order listed here)
+Array|Returns an Array containing the values in the left operand excluding the values in the right operand. Matching elements are located by converting the right value to a Hash and testing each left value element against it. Right operand can be implicitly converted with `to_ary`
+Time|If right value is Numeric, returns a Time object resulting in subtracting that value, in seconds, from the Time object. If right value is Time, returns the number of seconds between the 2 times.
+
+
 ### Binary multiply
 
     <left-value> * <right-value>
 
     Implements <left-value>.*(<right_value>)
+
+Standard multiplication operator for Numerics. For Arrays and Strings, concatenates the specified number of copies of the left operand. For arrays can also be used to join elements into a string separated by right operand.
+
+Class|Action
+---|---
+Fixnum, Bignum, Rational, Float, Complex|Returns the multiplication of left and right Numeric values. Can multiply 2 values each of any Numeric class, and it will "upgrade" one of the operands to match the class of the other (in the order listed here)
+Array|If right value is a String, will return a String containing each of the Array elements (stringified) separated by the string in the right value. If right value is a Numeric, will return an Array that is the concatenation of that many copies of the left value.
+String|Right value is a Numeric, returns a String that is the concatenation of that many copies of the left value.
+
 
 ### Binary divide
 
