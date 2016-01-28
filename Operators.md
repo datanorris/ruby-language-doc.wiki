@@ -135,13 +135,19 @@ Standard modulus operator for Numerics (except Complex). For Strings, acts like 
 Class|Action
 ---|---
 Fixnum, Bignum, Rational, Float|Returns the modulus of left and right Numeric values. Can modulo 2 values each of any Numeric class, and it will "upgrade" one of the operands to match the class of the other (in the order listed here)
-String|Returns sprintf(<left-value>, *<right-value>)
+String|Returns `sprintf(<left-value>, *<right-value>)`
 
 ### Binary power
 
     <left-value> ** <right-value>
 
     Implements <left-value>.**(<right_value>)
+
+Standard power operator for Numerics.
+
+Class|Action
+---|---
+Fixnum, Bignum, Rational, Float, Complex|Returns the power of left and right Numeric values
 
 ### Binary bitwise or
 
