@@ -387,11 +387,28 @@ Syntactically speaking, Array references are not really operators, e.g. they don
 
     Implements <obj>.[](<args>)
 
+Class|Action
+---|---
+Array|If a single integer provided, returns element at that index. If two integers (start and length) or a Range of integers are provided, returns an array containing the elements in that range. Negative indices are references from the end of the array
+Hash|Returns the value corresponding to the given key argument
+Symbol, String|Similar to Array if you consider the left value as an array of single-character strings, also you can reference with a Regexp argument (returns matched string), a Regexp and integer/name index (returns matched subexpression), or a String (returns string argument if a substring matches it)
+Fixnum, Bignum|Returns the bit at the given integer index (beginning from least significant bit)
+MatchData|Similar to Array if you consider it an array of strings matched beginning with the whole pattern and followed by subexpression matches. Also can index by a string to get a named subexpression
+Thread|Access a value in the thread-local storage hash by string or (equivalently) symbol
+Proc, Method, Continuation|Same implementation as `call`
+
 ### Array set
 
     <obj>[<args>] = <value>
 
     Implements <obj>.[]=(<args>, <value>)
+
+Class|Action
+---|---
+Array|Like inverse of array reference
+Hash|Like inverse of array reference
+String|Like inverse of array reference
+Thread|Like inverse of array reference
 
 # Language-defined operators
 
