@@ -246,14 +246,53 @@ Kernel|returns `false` if `<left-value> =~ <right-value>` is truthy, otherwise `
 
 ## Comparison operators
 
->
-<
->=
-<=
-<=>
-==
-!=
-===
+### Binary greater-than
+
+    <left-value> > <right-value>
+
+    Implements <left-value>.>(<right-value>)
+
+### Binary less-than
+
+    <left-value> < <right-value>
+
+    Implements <left-value>.<(<right-value>)
+
+### Binary greater-than-or-equals
+
+    <left-value> >= <right-value>
+
+    Implements <left-value>.>=(<right-value>)
+
+### Binary less-than-or-equals
+
+    <left-value> <= <right-value>
+
+    Implements <left-value>.<=(<right-value>)
+
+### Binary comparison
+
+    <left-value> <=> <right-value>
+
+    Implements <left-value>.<=>(<right-value>)
+
+### Binary equals
+
+    <left-value> == <right-value>
+
+    Implements <left-value>.==(<right-value>)
+
+### Binary not-equals
+
+    <left-value> != <right-value>
+
+    Implements <left-value>.!=(<right-value>)
+
+### Binary case equals
+
+    <left-value> === <right-value>
+
+    Implements <left-value>.===(<right-value>)
 
 ## Array referencing syntax
 Syntactically speaking, Array references are not really operators, e.g. they don't really have operands or precedence in the usual sense. However, they are syntax elements which are class-defined, so we will describe their standard implementations here.
@@ -262,9 +301,13 @@ Syntactically speaking, Array references are not really operators, e.g. they don
 
     <obj>[<args>]
 
+    Implements <obj>.[](<args>)
+
 ### Array set
 
     <obj>[<args>] = <value>
+
+    Implements <obj>.[]=(<args>, <value>)
 
 # Language-defined operators
 
