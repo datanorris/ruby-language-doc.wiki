@@ -93,7 +93,7 @@ Standard subtraction operator for Numerics. For Arrays, returns an Array contain
 Class|Action
 ---|---
 Fixnum, Bignum, Rational, Float, Complex|Returns the subtraction of left and right Numeric values. Can subtract 2 values each of any Numeric class, and it will "upgrade" one of the operands to match the class of the other (in the order listed here)
-Array|Returns an Array containing the values in the left operand excluding the values in the right operand. Matching elements are located by converting the right value to a Hash and testing each left value element against it. Right operand can be implicitly converted with `to_ary`
+Array|Returns an Array containing the values in the left operand excluding the values in the right operand. Matching elements are located by converting one Array to a Hash and testing each element in the other Array against it. Right operand can be implicitly converted with `to_ary`
 Time|If right value is Numeric, returns a Time object resulting in subtracting that value, in seconds, from the Time object. If right value is Time, returns the number of seconds between the 2 times.
 
 
@@ -149,11 +149,33 @@ Class|Action
 ---|---
 Fixnum, Bignum, Rational, Float, Complex|Returns the power of left and right Numeric values
 
+### Binary bitwise and
+
+    <left-value> & <right-value>
+
+    Implements <left-value>.&(<right_value>)
+
+Standard bitwise and operator for Integers. For `true`/`false`/`nil`, behaves as logical and except without short circuit evaluation and always returning `true` or `false`. For Arrays, behaves as intersection operator.
+
+Class|Action
+---|---
+Fixnum, Bignum|Returns the bitwise and of left and right Integer values, upgrading a Fixnum to a Bignum if necessary
+`true`, `false`, `nil`|Returns `<left-value> && <right-value>` except will always evaluate both arguments and return `true` or `false`
+Array|Returns an Array containing the values in the left operand excluding any values not in the right operand. Matching elements are located by converting one Array to a Hash and testing each element in the other Array against it. Right operand can be implicitly converted with `to_ary`
+
 ### Binary bitwise or
 
     <left-value> | <right-value>
 
     Implements <left-value>.|(<right_value>)
+
+Standard bitwise or operator for Integers. For `true`/`false`/`nil`, behaves as logical or except without short circuit evaluation and always returning `true` or `false`. For Arrays, behaves as union operator.
+
+Class|Action
+---|---
+Fixnum, Bignum|Returns the bitwise or of left and right Integer values, upgrading a Fixnum to a Bignum if necessary
+`true`, `false`, `nil`|Returns `<left-value> || <right-value>` except will always evaluate both arguments and return `true` or `false`
+Array|Returns an Array containing the values in the left operand with values in the right operand appended except for values already in the left operand. Matching elements are located by converting one Array to a Hash and testing each element in the other Array against it. Right operand can be implicitly converted with `to_ary`
 
 ### Binary bitwise xor
 
@@ -161,17 +183,36 @@ Fixnum, Bignum, Rational, Float, Complex|Returns the power of left and right Num
 
     Implements <left-value>.^(<right_value>)
 
+Standard bitwise exclusive or operator for Integers. For `true`/`false`/`nil`, behaves as logical exclusive or except without short circuit evaluation and always returning `true` or `false`.
+
+Class|Action
+---|---
+Fixnum, Bignum|Returns the bitwise xor of left and right Integer values, upgrading a Fixnum to a Bignum if necessary
+`true`, `false`, `nil`|Returns `true` if either `<left-value>` or `<right-value>` is truthy, but not both, otherwise returns false, again without short circuit evaluation
+
 ### Binary left shift
 
     <left-value> << <right-value>
 
     Implements <left-value>.<<(<right_value>)
 
+Standard bitwise left shift operator for Integers.
+
+Class|Action
+---|---
+Fixnum, Bignum|Returns the left value bitwise left-shifted by the right Integer value, upgrading to a Bignum if necessary. If right value is negative, treated as right shift
+
 ### Binary right shift
 
     <left-value> >> <right-value>
 
     Implements <left-value>.>>(<right_value>)
+
+Standard bitwise right shift operator for Integers.
+
+Class|Action
+---|---
+Fixnum, Bignum|Returns the left value bitwise right-shifted by the right value. If right value is negative, treated as left shift
 
 ## Match operators
 
