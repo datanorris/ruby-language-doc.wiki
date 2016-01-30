@@ -196,11 +196,13 @@ Fixnum, Bignum|Returns the bitwise xor of left and right Integer values, upgradi
 
     Implements <left-value>.<<(<right_value>)
 
-Standard bitwise left shift operator for Integers.
+Standard bitwise left shift operator for Integers. For Arrays, modifies the left value by appending the right value, and returns the left value. For Strings, concatenates the right value (either a String or an Integer codepoint) onto the left value and returns the left value.
 
 Class|Action
 ---|---
 Fixnum, Bignum|Returns the left value bitwise left-shifted by the right Integer value, upgrading to a Bignum if necessary. If right value is negative, treated as right shift
+Array|Returns the left value after appending the right value to it
+String|Concatenates the right value (either a String or an Integer codepoint) onto the left value and returns the left value
 
 ### Binary right shift
 
@@ -216,8 +218,31 @@ Fixnum, Bignum|Returns the left value bitwise right-shifted by the right value. 
 
 ## Match operators
 
-=~
-!~
+### Binary match
+
+    <left-value> =~ <right-value>
+
+    Implements <left-value>.=~(<right-value>)
+
+For Regexp, implements a regular expression match, returning the match position. For String and Symbol, tries the match with the operands switched around. For Kernel (i.e. default implementation), returns `nil`.
+
+Class|Action
+---|---
+Kernel|returns `nil`
+Regexp|Performs a regular expression match to right value, returns `nil` if failed, otherwise the position in the right value where the match was found (beginning from 0)
+String, Symbol|If the right value is a String, raise error. If it's a Regexp, return the default implementation of `<right-value> =~ <left-value>`, otherwise return the current implementation of `<right-value> =~ <left-value>`
+
+### Binary not-match
+
+    <left-value> !~ <right-value>
+
+    Implements <left-value>.!~(<right-value>)
+
+Tests for whether `<left-value> =~ <right-value>` fails.
+
+Class|Action
+---|---
+Kernel|returns `false` if `<left-value> =~ <right-value>` is truthy, otherwise `true`
 
 ## Comparison operators
 
@@ -229,6 +254,17 @@ Fixnum, Bignum|Returns the left value bitwise right-shifted by the right value. 
 ==
 !=
 ===
+
+## Array referencing syntax
+Syntactically speaking, Array references are not really operators, e.g. they don't really have operands or precedence in the usual sense. However, they are syntax elements which are class-defined, so we will describe their standard implementations here.
+
+### Array reference
+
+    <obj>[<args>]
+
+### Array set
+
+    <obj>[<args>] = <value>
 
 # Language-defined operators
 
