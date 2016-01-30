@@ -245,6 +245,7 @@ Class|Action
 Kernel|returns `false` if `<left-value> =~ <right-value>` is truthy, otherwise `true`
 
 ## Comparison operators
+With the exception of `<=>`, comparison operators are expected to return a truthy value if comparison is true, a falsy value if comparison false, and perhaps `nil` if the operands are not comparable.
 
 ### Binary greater-than
 
@@ -252,17 +253,44 @@ Kernel|returns `false` if `<left-value> =~ <right-value>` is truthy, otherwise `
 
     Implements <left-value>.>(<right-value>)
 
+Standard greater-than operator for Numerics (except Complex) and Time. For Modules, is-superclass-of operator. For Strings and Symbols, standard string-style greater than operator.
+
+Class|Action
+---|---
+Fixnum, Bignum, Float, Rational|Returns true if left greater than right, otherwise false
+Time|Returns true if left greater than right, otherwise false
+Module|Returns true if left is a superclass of right, false if it's the same or a subclass, or nil if it's not related
+String, Symbol|Returns true if the strings are not equal and the first non-matching character in left has a codepoint greater than the character in right (or if left string is longer)
+
 ### Binary less-than
 
     <left-value> < <right-value>
 
     Implements <left-value>.<(<right-value>)
 
+Standard less-than operator, like inverse of greater-than (except matching values still return false).
+
+Class|Action
+---|---
+Fixnum, Bignum, Float, Rational|Returns true if left less than right, otherwise false
+Time|Returns true if left less than right, otherwise false
+Module|Returns true if left is a subclass of right, false if it's the same or a superclass, or nil if it's not related
+String, Symbol|Returns true if the strings are not equal and the first non-matching character in left has a codepoint less than the character in right (or if left string is shorter)
+ 
 ### Binary greater-than-or-equals
 
     <left-value> >= <right-value>
 
     Implements <left-value>.>=(<right-value>)
+
+Standard greater-than-or-equals operator, like inverse of less-than.
+
+Class|Action
+---|---
+Fixnum, Bignum, Float, Rational|Returns true if left greater than or equal to right, otherwise false
+Time|Returns true if left greater than or equal to right, otherwise false
+Module|Returns true if left is the same or a superclass of right, false if it's a subclass, or nil if it's not related
+String, Symbol|Returns true if the strings are equal or the first non-matching character in left has a codepoint greater than the character in right (or if left string is longer)
 
 ### Binary less-than-or-equals
 
@@ -270,11 +298,32 @@ Kernel|returns `false` if `<left-value> =~ <right-value>` is truthy, otherwise `
 
     Implements <left-value>.<=(<right-value>)
 
+Standard less-than-or-equals operator, like inverse of greater-than.
+
+Class|Action
+---|---
+Fixnum, Bignum, Float, Rational|Returns true if left less than or equal to right, otherwise false
+Time|Returns true if left less than or equal to right, otherwise false
+Module|Returns true if left is the same or a subclass of right, false if it's a superclass, or nil if it's not related
+String, Symbol|Returns true if the strings are equal or the first non-matching character in left has a codepoint less than the character in right (or if left string is shorter)
+
 ### Binary comparison
 
     <left-value> <=> <right-value>
 
     Implements <left-value>.<=>(<right-value>)
+
+The comparison operator combines less than, greater than and equals tests into one operator. It is expected to return -1 if less than, 0 if equal, 1 if greater than and `nil` if uncomparable.
+
+Class|Action
+---|---
+Fixnum, Bignum, Float, Rational|Returns a value in accordance with `>`, `<`, `>=`, `<=` operators
+Object|Returns 0 if equal, otherwise `nil`
+Numeric|Returns 0 if both operands the same object, otherwise `nil`
+Time|Returns a value in accordance with `>`, `<`, `>=`, `<=` operators
+Module|Returns a value in accordance with `>`, `<`, `>=`, `<=` operators
+String, Symbol|Returns a value in accordance with `>`, `<`, `>=`, `<=` operators
+Array|Compares left and right arrays' elements pairwise (with `<=>` until not 0, and returns the value, otherwise returns 1 if left array longer, -1 if left array shorter, or 0 if arrays the same
 
 ### Binary equals
 
@@ -282,17 +331,52 @@ Kernel|returns `false` if `<left-value> =~ <right-value>` is truthy, otherwise `
 
     Implements <left-value>.==(<right-value>)
 
+Used to test if 2 values have equivalent meaning.
+
+Class|Action
+---|---
+BasicObject, Module|Returns true if both values are the same object, otherwise false
+Fixnum, Bignum, Float, Rational, Complex|Returns true if both values' numeric meaning are the same, otherwise false
+Symbol|Returns true if both values are the same symbol, otherwise false
+String|Returns true if both values are the same string, otherwise false
+Time|Returns true if both values have the same time, otherwise false
+Array|Returns true if both arrays are the same length and each corresponding element is equal (by `==`)
+Hash|Returns true if both hashes are the same size and the value corresponding to each key is equal in both hashes (by `==`)
+Range|Returns true if both ranges have equal beginning and end values (by `==`) and they both have the same "exclude end value" flag
+Regexp|Returns true if both Regexp objects have the same properties, otherwise false
+Match|Returns true if both Match objects have the same properties, otherwise false
+Proc|Returns true if both Proc objects have the same instructions in their block, and the same closure
+Method, UnboundMethod|Returns true if both Method objects are the same method (or an alias) and are bound to the same object
+Exception|Returns true if both Exceptions have the same class, message and backtrace
+
 ### Binary not-equals
 
     <left-value> != <right-value>
 
     Implements <left-value>.!=(<right-value>)
 
+Inverse of `==`
+
+Class|Action
+---|---
+BasicObject, Module|Returns false if both values `==`, otherwise true
+
 ### Binary case equals
 
     <left-value> === <right-value>
 
     Implements <left-value>.===(<right-value>)
+
+Used to match in a `case when` or `rescue` clause, designed to match a value (on the right) to a category of values (on the left). Classes can be matched to their superclasses, values can be matched to a Range or Regexp pattern, and values can be matched to the result of calling a Proc with the value as an argument.
+
+Class|Action
+---|---
+Kernel|Returns true if the values are the same object or if the values `==`
+Fixnum, Bignum, Float, String, Symbol|Same implementation as `==`
+Module|Returns true if left value is the same as or a superclass of the right value, otherwise false
+Proc|Same implementation as `call`
+Range|Returns `<left-value>.include?(<right-value>)`
+Regexp|Returns true if regexp matches to right value, otherwise false
 
 ## Array referencing syntax
 Syntactically speaking, Array references are not really operators, e.g. they don't really have operands or precedence in the usual sense. However, they are syntax elements which are class-defined, so we will describe their standard implementations here.
