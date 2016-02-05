@@ -1,3 +1,14 @@
+In Ruby, syntax elements can be grouped as follows:
+- Literals
+- Variable/constant references
+- Assignments
+- Method calls, including array references
+- Operators
+- Lambda expressions
+- Other "statement-like" expressions
+
+This page describes the "statement-like" expressions. I call them "statement-like" because in other programming languages you often can't nest these types of expressions inside other expressions, however in Ruby, all the syntax elements are basically created equal. Subject to certain rules you have to follow in combining them together, you can basically use any syntax element anywhere in Ruby code that requires a Ruby expression.
+
 # Alias - method
 
     alias new_method old_method
