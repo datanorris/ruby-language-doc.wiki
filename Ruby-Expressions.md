@@ -6,8 +6,9 @@ In Ruby, syntax elements can be grouped as follows:
 - Operators
 - Lambda expressions
 - Other "statement-like" expressions
+- Miscellaneous (e.g. comments)
 
-This page describes the "statement-like" expressions. I call them "statement-like" because in other programming languages you often can't nest these types of expressions inside other expressions, however in Ruby, all the syntax elements are basically created equal. Subject to certain rules you have to follow in combining them together, you can basically use any syntax element anywhere in Ruby code that requires a Ruby expression.
+This page describes the "statement-like" expressions and miscellaneous. I call them "statement-like" because in other programming languages you often can't nest these types of expressions inside other expressions, however in Ruby, all the syntax elements are basically created equal. All syntax elements have a return value (except for control transfer expressions), and subject to certain rules you have to follow in combining them together, you can basically use any syntax element anywhere in Ruby code that requires a Ruby expression.
 
 # Alias - method
 
@@ -444,6 +445,8 @@ There are some limitations on `break`:
 # Retry
 
     retry
+
+**Returns:** N/A
 
 `retry` may be used in a `rescue` clause, in order to restart execution of the statement block which was covered by that rescue clause.
 
