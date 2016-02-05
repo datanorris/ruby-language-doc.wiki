@@ -245,11 +245,11 @@ The result is as follows:
 Methods have one of 3 visibilities - public, protected or private. Ruby's visibilities are quite different than e.g. Java's.
 - Public methods can be called by any code
 - Protected methods can be called if the `self` in the calling code is an instance of a subclass of the class implementing the method (in other words, an object can call a protected method on another object if they both belong to the same class/module on which the method is defined)
-- Private methods can't be called by "full call" syntax - they can only be called using "function call" or "variable call" syntax where the object on which the method is called is left implicit and becomes `self`. Note that (with one exception mentioned below) a full call on self can't access private methods.
+- Private methods can't be called by "full call" syntax - they can only be called using "function call" or "variable call" syntax where the object on which the method is called is left implicit and becomes `self`. Note that (with 3 exceptions mentioned below) a full call on self can't access private methods.
 
 Note that visibility restrictions are easily circumvented if desired, e.g by using the `Kernel.send` method.
 
-The default visibility for methods is public, however there is an API to set what the default visibility is for a class for future method definitions. Regardless of this, the default visibility for `initialize` and `initialize_copy` methods is private.
+The default visibility for methods is public, however there is an API to set what the default visibility is for a section of code within a `class`, `module` or `def` expression, and for code outside such expressions (see class reference stack). Regardless of this, the default visibility for `initialize` and `initialize_copy` methods is private.
 
 A method's visibility can also be changed via API. Note that you can change the visibility of any method available to a class, including those defined in its superclasses (as an extra feature, Modules are treated as having an implicit superclass of Object after their mixins). If you change a method's visibility on a subclass of the class/module where the method is defined, the visibility will be changed for the subclass, not the defining class/module. Specifically, if you set visibility on a subclass for a method that is different from the method's current visibility, a marker is set on the subclass to indicate a visibility override, and from that point the visibility defined on the subclass is independent of the class in which the method is defined.
 
