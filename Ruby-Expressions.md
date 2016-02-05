@@ -208,7 +208,7 @@ Singleton method form:
 
 Normal form defines (or replaces) a method on the class base context class, and sets visibility as per the current visibility mode of the class base context.
 
-Singleton method form defines a public method on the singleton class of `<obj>`.
+Singleton method form defines a public method on the singleton class of `<obj>`. `<obj>` may not be a literal.
 
 Formal arguments must either be surrounded by `(` and `)` or followed by a `;` or newline.
 
