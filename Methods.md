@@ -317,6 +317,8 @@ Array references translate into array reference method calls as though using ful
 
 There is not any special restriction on the arguments you may provide inside an array reference operator - arguments can be entirely omitted, or they may contain the full range of method call argument possibilities including splats, hash associations and block arguments. Arguments provided in the array reference operator are passed on to the array reference method directly.
 
+Note that as a special exception to normal visibility rules, an invocation on `self` (e.g. `self[arg]`) will be treated as a function call and therefore can call the array reference method irrespective of its visibility.
+
 # Array set method
 
 The array set method, `[]=`, can be invoked directly (i.e. `obj.[]=`) however it is typically invoked by using an array reference on the left hand side of an assignment:
