@@ -64,28 +64,46 @@ Condition grammar expressions are used inside:
 
 Permitted expressions in condition grammar are:
 - All argument grammar expressions
-- Command calls
+- Command calls (including command call forms of `super`/`yield`/`break`/`next`/`return`)
 - `and`/`or`/`not` operators
 - `! <command_call>` (as a special concession for the `!` operator which normally can't take a condition grammar operand)
 
 ##Argument grammar
-  - arg - argument, can't contain unbracketed commas as they would conflict with the outer method/command call. Used for mlhs = arg_value, general operands incl. assignment rhs, arg to "= ... rescue", defined?, call args and mrhs, optional argument value (method/lambda form)
-    - can contain primary
-    - can contain unary or infix expressions with assignments, operators, ?: (but NOT the ones reserved for expr)
-    - can contain and defined? on arg (version in primary has defined? on expr but requires parens)
-  - primary - restrictive, only used for left side of . :: and [] operators and optional argument value in | ... |
-    - can contain atomic values ("literal", "strings", "xstring", "regexp", "words", "qwords", "var_ref", tFID, "backref")
-    - array and hash constructors
-    - can contain begin bodystmt end
-    - can contain "( expr )" (for tLPAREN_ARG)
-    - can contain "( compstmt )" (for tLPAREN)
-    - can contain scoped constant references (primary_value::CONSTANT or ::CONSTANT)
-    - can contain return and yield (yield can be followed by parenth'd args)
-    - can contain "not ()" and "not (expr)"
-    - can contain "defined? (expr)"
-    - can contain operation brace_block, method_call and method_call brace_block
-    - can contain lambdas
-    - can contain if, unless, while, until, case, for, class, singleton class, module, def, singleton def, break, next, redo, retry
+Argument grammar is the most common hierarchical level for nested expressions, it's used almost everywhere including call arguments and operator operands. It contains all expressions that can be nested within a comma separated list (e.g. call arguments), including all operators and assignments.
+
+Argument grammar expressions are used inside:
+- Call arguments and similar (including array references, array literals, hash literals, `when` clauses, `rescue` clauses and multiple right-hand-side assignments)
+- Operands for all operators, including assignment right-hand-sides, but excluding `and`, `or`, `not` and the condition grammar form of `defined?`
+- Optional argument default values (except for blocks, whose default values are primary grammar so as not to conflict with the enclosing `|`)
+- The `rescue` assignment modifier's value
+
+Permitted expressions in argument grammar are:
+- All primary grammar expressions
+- All operators excluding `and`, `or`, `not`
+- All assignment operators (with argument grammar right-hand-sides)
+
+##Primary grammar
+Primary grammar is that which you can invoke a method/reference a constant on by way of `.`, `::` or `[]` as an array reference. These syntax elements essentially have the highest precedence (except for special uses of `defined?` and `not`) and so the primary grammar contains mostly method/constant references and expressions that are unmistakably a single unit for the method call/constant reference to operate on.
+
+Primary grammar expressions are used inside:
+- The left side of a `.` or `::` method call/constant reference
+- The array value in an array reference
+- The value of optional arguments in a block
+
+Permitted expressions in primary grammar are:
+- "Single unit" expressions, either a single token or encapsulated tokens:
+ - Literals
+ - Variable references
+ - Lambda expressions
+ - A block of statements between `(` and `)`
+    - Note that when this occurs as the first argument of a command call, for some reason I can't fathom its content must be a condition expression, not a block of statements
+ - All the remaining "statement-like" expressions except for method-call-like expressions (`if`, `unless`, `while`, `until`, `case`, `for`, `begin/end`, `class`, `module`, `def`, `redo`, `retry`)
+- Method/constant references (which can be chained from left to right)
+ - Method calls (including `super`/`yield`/`break`/`next`/`return`, but excluding command calls)
+ - Constant references (including explicitly namespaced)
+- Highest priority operators
+ - `defined?` and `not` if their argument is enclosed in parentheses and there is no whitespace between the operator and the parentheses
+
 command call brace args, do blocks, and chains
 
 Operator conflict resolution
