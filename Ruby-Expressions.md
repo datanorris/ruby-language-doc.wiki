@@ -235,7 +235,7 @@ Block clause form:
     [ rescue ... ]
     [ else <else_stmts> ]
 
-Modifier form:
+Statement modifier form:
 
     <stmt> rescue <stmt>
 
@@ -266,6 +266,8 @@ The modifier form works the same way as the block clause form, except that no `<
     rescue
       <stmt3>
     end
+
+Note that there is also an assignment modifier form, e.g. `a = b rescue c`, which is different in that the `rescue` modifier takes precedence over the assignment i.e. it's interpreted as `a = (b rescue c)`. This is discussed in the section on assignments.
 
 # Ensure
 
