@@ -668,7 +668,7 @@ Broadly, the following table describes the precedence of Ruby operators.
 
 No|Type/Associativity|Description|Operators
 ---|---|---|---|---
-1|Binary left|Reference|`.` `::`
+1|Binary left|Reference|`.` `::` `[]`
 2|Unary|General|`!` `~` `+`
 3|Binary right|Power|`**`
 4|Unary|Minus|`-`
