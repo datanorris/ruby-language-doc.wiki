@@ -217,12 +217,14 @@ Singleton method form:
 
     def <obj>.<methodname> <formalargs> <stmts> end
     def <obj>::<methodname> <formalargs> <stmts> end
+    def ( <expr> ).<methodname> <formalargs> <stmts> end
+    def ( <expr> )::<methodname> <formalargs> <stmts> end
 
 **Returns:** nil
 
 Normal form defines (or replaces) a method on the class base context class, and sets visibility as per the current visibility mode of the class base context.
 
-Singleton method form defines a public method on the singleton class of `<obj>`. `<obj>` may not be a literal.
+Singleton method form defines a public method on the singleton class of `<obj>`/`<expr>`. `<obj>` must be a variable/constant reference (including special variables), whereas `<expr>` can be any Ruby expression except for a literal.
 
 Formal arguments must either be surrounded by `(` and `)` or followed by a `;` or newline.
 
