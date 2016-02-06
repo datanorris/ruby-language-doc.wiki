@@ -28,7 +28,7 @@ Ruby will generally raise a compile error if you use a control transfer expressi
 #Hierarchy of expressions
 In general I've simplified and said that any Ruby expression can be used in any part of Ruby code, but there is actually a hierarchy of expressions, with each step more restrictive than the next, and different parts of Ruby code permit expressions from different levels of the hierarchy. However, this doesn't ultimately restrict the expressiveness of the language because you can always use any expression anywhere if it is enclosed in `(` and `)`.
 
-The hierarchy of expressions restricts what types of expressions are permitted in a given place in Ruby code. It also generally defines a sort of precedence for expressions - because expressions typically have sub-expressions permitted from the same or a more restricted level of the hierarchy, more restricted levels take precedence over less restricted levels. Technically, operator precedence (as described in the Operators section) only applies to determine precedence between operator expressions on the same level of the hierarchy, however the operator precedence table I've provided is effective at describing precedence relationships between different levels of the hierarchy as well.
+The hierarchy of expressions restricts what types of expressions are permitted in a given place in Ruby code. It also generally defines a sort of precedence for expressions - because expressions typically have sub-expressions permitted from the same or a more restricted level of the hierarchy, more restricted levels take precedence over less restricted levels. Technically, operator precedence (as described in the Operators section) usually only applies to determine precedence between operator expressions on the same level of the hierarchy, however the operator precedence table I've provided is effective at describing precedence relationships between different levels of the hierarchy as well.
 
 The 4 levels of the hierarchy (from least to most restrictive) are:
 - Statement grammar
@@ -104,7 +104,35 @@ Permitted expressions in primary grammar are:
 - Highest priority operators
  - `defined?` and `not` if their argument is enclosed in parentheses and there is no whitespace between the operator and the parentheses
 
-command call brace args, do blocks, and chains
+# Command calls
+Command calls are method calls or `super`/`yield`/`break`/`next`/`return` calls with at least one argument, where the argument list is not encapsulated in parentheses.
+
+Command calls are permitted:
+- In the condition grammar
+- In assignment expressions in the statement grammar
+- As the single and only call argument to a method call (including array references)
+
+For command calls (as opposed to everything else) there is a difference between blocks enclosed in `{` and `}` and those enclosed in `do` and `end`. Specifically, it is possible to be in a position where there are several eligible nested command calls that the block could apply to (e.g. `cmd1 cmd2 cmd3 arg1 { ... }`). In these cases, blocks within braces will apply to the innermost nested command call, and blocks within `do`/`end` will apply to the outermost command call.
+
+## Command call chaining
+Regular method calls can be chained because they are in the primary grammar.
+
+    call1(arg1, arg2).call2
+
+A command call couldn't generally be chained to another method call because the method call would apply to the command call's final argument, instead of to the command call.
+
+    call1 arg1, arg2.call2
+
+However, a command call with a block is a different story - there would be no conflict regarding what the chained call applies to, it must apply to the command call.
+
+    call1 arg1, arg2 { blockcode }.call2
+
+Conceptually, a command call with a block like this could almost be part of the primary grammar, and be chainable to other calls with `.`, `::` and `[]` as well as being the left-hand-side of binary operators. However, it isn't, but Ruby does provide limited support for command call chaining. A command call can be chained as follows:
+- It must end with a `do ... end` block (not a brace block)
+- This may be followed by 0 or more chained non-command-call-style method calls (the arguments, if any, are in parentheses) and which have no blocks
+- This may be optionally be followed by one chained command-call-style method call (the arguments are not in parentheses) which has no block
+
+command call brace args
 
 Operator conflict resolution
 Do/brace/bracket/paren conflict resolution
