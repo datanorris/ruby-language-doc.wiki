@@ -10,6 +10,8 @@ In Ruby, syntax elements can be grouped as follows:
 
 This page describes the "statement-like" expressions and miscellaneous. I call them "statement-like" because in other programming languages you often can't nest these types of expressions inside other expressions, however in Ruby, all the syntax elements are basically created equal. All syntax elements have a return value (except for control transfer expressions), and subject to certain rules you have to follow in combining them together, you can basically use any syntax element anywhere in Ruby code that requires a Ruby expression.
 
+On this page, the `<stmts>` symbol and `<*_stmts>` symbols represent a Ruby block of statements, and other symbols represent Ruby expressions unless otherwise specified.
+
 # Alias - method
 
     alias new_method old_method
@@ -228,10 +230,10 @@ Formal arguments must either be surrounded by `(` and `)` or followed by a `;` o
 
 Block clause form:
 
-    <stmts>
-    [ rescue [ <exc_list> ] [ => <exvar> ] then <stmts> ]
+    <block_stmts>
+    [ rescue [ <exc_list> ] [ => <exvar> ] then <rescue_stmts> ]
     [ rescue ... ]
-    [ else <stmts> ]
+    [ else <else_stmts> ]
 
 Modifier form:
 
@@ -242,14 +244,14 @@ Modifier form:
 Reasonably standard exception catching clause. The `then` keyword is optional if it is preceded by a semicolon or a newline.
 
 Rules for block clause form:
-- These rescue/else clauses are only permitted at the end of the statement body of `class`, `module`, `def` and `begin/end` expressions, but they must come before any `ensure` clause. The initial `<stmts>` here is the whole statement body within those expressions
-- If an exception is thrown in `<stmts>`, each of the `rescue` clauses is tested for a match, and the first match found is executed
+- These rescue/else clauses are only permitted at the end of the statement body of `class`, `module`, `def` and `begin/end` expressions, but they must come before any `ensure` clause. `<block_stmts>` here is the whole statement body within those expressions
+- If an exception is thrown in `<block_stmts>`, each of the `rescue` clauses is tested for a match, and the first match found is executed
 - The `rescue` clauses function exactly like `when` clauses would function in a `case` statement matching to the raised exception:
  - `<exc_list>` is a comma-separated list of regular and splat arguments, which are processed similar to method call arguments. `<exc_list>` is optional and if not provided, defaults to the `StandardError` class
  - If any one of the list matches the raised exception via case equality i.e. `<arg> === <exception>`, the rescue clause matches
  - Typically, arguments to `rescue` are classes, and `===` will (by default) match an exception object which is an instance of a subclass of that class
 - `<exvar>` is any valid reference permitted on the left-hand-side of a non-multiple assignment. If a rescue clause matches, the exception that is caught will be assigned to this reference.
-- If no exception is raised in `<stmts>`, the `else` clause is executed
+- If no exception is raised in `<block_stmts>`, the `else` clause is executed
 
 The modifier form works the same way as the block clause form, except that no `<exc_list>` or `<exvar>` can be provided (so it can only catch instances of StandardError), only one `rescue` clause can be provided, and no `else` clause can be provided. Multiple rescue modifiers can be chained though, as with other modifiers. The following are equivalent:
 
