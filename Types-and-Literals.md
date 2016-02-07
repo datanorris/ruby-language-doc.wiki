@@ -198,7 +198,7 @@ Expanded (double-quote style) string interpretation:
  - `#$...`  - any global variable name
  - `#@...`  - any instance variable name
  - `#@@...` - any class variable name
- - `#{...}` - any Ruby code
+ - `#{...}` - any Ruby code (specifically, a block of statements)
  - Note that the parser will stop parsing of the string when it detects a valid global/instance/class variable reference or `#{`, and regular Ruby parsing will take over for the interpolated component until the full variable name has been read, or a valid sequence of Ruby code has been read followed by `}` - in this way interpolated components are parsed independently of the string. This means, for example, that characters with special meaning in the string such as `\` and terminators don't have special meaning in the interpolated components (and don't need to be escaped).
 
 ### Character literals
