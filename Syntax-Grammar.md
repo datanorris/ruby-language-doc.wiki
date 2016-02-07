@@ -114,6 +114,8 @@ Command calls are permitted:
 
 In the presence of command calls, there is a difference between blocks enclosed in `{` and `}` and those enclosed in `do` and `end` - brace blocks will apply to the innermost nested method call (command call or otherwise), and do blocks will apply to the outermost command call. This applies when the last argument to your command call is a method call (e.g. `cmd1 method1(arg1) { ... }` or `cmd1 cmd2 arg1 { ... }`).
 
+There are a number of implementation limitations regarding blocks on command calls. One is that you may not put a `do ... end` block on a command call nested inside a method call (e.g. `method(cmd arg1 do ... end)` fails). Also, there are only a few situations where it works to put a brace block on a command call (try putting one directly after a `]` or `}`). If you want to use a brace block, probably better off making it a non-command-style method call.
+
 ## Command call chaining
 Regular method calls can be chained because they are in the primary grammar.
 
@@ -132,10 +134,12 @@ Conceptually, a command call with a block like this could almost be part of the 
 - This may be followed by 0 or more chained non-command-call-style method calls (the arguments, if any, are in parentheses) and which have no blocks
 - This may be optionally be followed by one chained command-call-style method call (the arguments are not in parentheses) which has no block
 
-command call brace args
+# Conflict resolution - `{`
 
-Operator conflict resolution
-Do/brace/bracket/paren conflict resolution
+# Conflict resolution - `do`
+
+# Conflict resolution - command call first argument
+
 
 Character processing details - newlines, eof
 reserved words
