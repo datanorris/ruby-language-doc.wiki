@@ -112,7 +112,7 @@ Command calls are permitted:
 - In assignment expressions in the statement grammar
 - As the single and only call argument to a method call (including array references)
 
-For command calls (as opposed to everything else) there is a difference between blocks enclosed in `{` and `}` and those enclosed in `do` and `end`. Specifically, it is possible to be in a position where there are several eligible nested command calls that the block could apply to (e.g. `cmd1 cmd2 cmd3 arg1 { ... }`). In these cases, blocks within braces will apply to the innermost nested command call, and blocks within `do`/`end` will apply to the outermost command call.
+In the presence of command calls, there is a difference between blocks enclosed in `{` and `}` and those enclosed in `do` and `end` - brace blocks will apply to the innermost nested method call (command call or otherwise), and do blocks will apply to the outermost command call. This applies when the last argument to your command call is a method call (e.g. `cmd1 method1(arg1) { ... }` or `cmd1 cmd2 arg1 { ... }`).
 
 ## Command call chaining
 Regular method calls can be chained because they are in the primary grammar.
