@@ -139,16 +139,18 @@ In certain circumstances, there can be multiple interpretations of code. This is
 
 ##  Brace blocks
 From highest to lowest precedence:
+
 1. Lambdas - e.g. `-> myfunc arg=gets() { ... }` the brace block is the lambda body, not a block attached to the `gets()` call
 2. Innermost method/command call - e.g. `cmd1 method1(arg1) { ... }` the brace block attaches to the `method1` call, not the `cmd1` call.
 
-# Do blocks
+## Do blocks
 From highest to lowest precedence:
-1. Lambdas - e.g. `-> myfunc arg=gets() do ... end` the do block is the lambda body, not a block attached to the `gets()` call
-2. `while`/`until`/`for` statements - e.g. `while gets() do ... end` the do block is the loop body, not a block attached to the `gets()` call
-3. Outermost command call - e.g. `cmd1 method1(arg1) { ... }` the do block attaches to the `cmd1` call, not the `method1` call.
 
-# Command call first argument
+1. Lambdas - e.g. `-> arg=gets() do ... end` the do block is the lambda body, not a block attached to the `gets()` call
+2. `while`/`until`/`for` statements - e.g. `while gets() do ... end` the do block is the loop body, not a block attached to the `gets()` call
+3. Outermost command call - e.g. `cmd1 method1(arg1) do ... end` the do block attaches to the `cmd1` call, not the `method1` call.
+
+## Command call first argument
 
 
 Character processing details - newlines, eof
