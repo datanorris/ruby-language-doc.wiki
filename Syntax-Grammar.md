@@ -170,7 +170,7 @@ Token|Regular meaning|Command call argument meaning|Notes
 `/`|Binary divide|Start of regular expression literal|
 `%`|Binary modulus|Start of `%...` literal|
 `<<`|Binary left shift|Heredoc|
-`?`|Ternary ?:|Start of character literal|
+`?`|Ternary ?:|Start of character literal|Will still be treated as character literal if not preceded by whitespace. If does not form valid character literal, may be treated as ternary
 `::`|Binary reference|Unary reference (on Object)|
 `:`|Ternary ?:|Start of symbol literal|
 
