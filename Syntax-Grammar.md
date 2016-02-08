@@ -142,6 +142,7 @@ From highest to lowest precedence:
 
 1. Lambdas - e.g. `-> myfunc arg=gets() { ... }` the brace block is the lambda body, not a block attached to the `gets()` call
 2. Innermost method/command call - e.g. `cmd1 method1(arg1) { ... }` the brace block attaches to the `method1` call, not the `cmd1` call.
+3. Hash constructors - brace-encapsulated code will only be considered a hash constructor if it's not possible, based on its context, for it to be a brace block
 
 ## Do blocks
 From highest to lowest precedence:
@@ -151,6 +152,27 @@ From highest to lowest precedence:
 3. Outermost command call - e.g. `cmd1 method1(arg1) do ... end` the do block attaches to the `cmd1` call, not the `method1` call.
 
 ## Command call first argument
+There are many syntax elements that could be interpreted in 2 different ways, if it's possible they are a command call's first argument. For example, `a * b` could be interpreted as `(a) * (b)`, i.e. multiplication, or as `a (*b)`, i.e. a command call with a splat argument.
+
+In general, the conflict resolution rules are as follows:
+- If the conflicting syntax element is preceded by whitespace, but not followed by it - it's a command call argument
+- Otherwise, it's not a command call argument
+- As a special exception to these rules - the conflicting syntax element will never be judged a command call argument if it would be an implicitly targeted command call on a method with the same name as a local variable in scope. For example, `method *arg` would normally be a command call, but if there is a local variable in scope named `method`, this is a multiplication.
+
+The table of conflicting syntax elements, and their different interpretations, follows:
+
+Token|Regular meaning|Command call argument meaning|Notes
+---|---|---|---
+`*`|||
+`&`|||
+`+`|||
+`-`|||
+`/`|||
+`%`|||
+`<<`|||
+`?`|||
+`::`|||
+`:`|||
 
 
 Character processing details - newlines, eof
