@@ -163,16 +163,16 @@ The table of conflicting syntax elements, and their different interpretations, f
 
 Token|Regular meaning|Command call argument meaning|Notes
 ---|---|---|---
-`*`|||
-`&`|||
-`+`|||
-`-`|||
-`/`|||
-`%`|||
-`<<`|||
-`?`|||
-`::`|||
-`:`|||
+`*`|Binary multiply|Splat argument|
+`&`|Binary bitwise and|Block argument|
+`+`|Binary plus|Unary plus|
+`-`|Binary minus|Unary minus|
+`/`|Binary divide|Start of regular expression literal|
+`%`|Binary modulus|Start of `%...` literal|
+`<<`|Binary left shift|Heredoc|
+`?`|Ternary ?:|Start of character literal|
+`::`|Binary reference|Unary reference (on Object)|
+`:`|Ternary ?:|Start of symbol literal|
 
 
 Character processing details - newlines, eof
