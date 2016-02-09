@@ -181,10 +181,11 @@ Token|Binary operator meaning|Command call argument meaning|Notes
 Also, note that `if`/`unless`/`while`/`until` will always be treated as modifiers if possible, rather than standalone expressions.
 
 # Special characters
-
 Whitespace characters are space, tab, carriage return, form feed, vertical tab.
 
 A Ruby source file will be terminated by a NUL, EOT (^D) or SUB (^Z) character.
+
+A newline character is either a carriage return immediately followed by a line feed, or a line feed.
 
 # Reserved words
 Ruby's reserved words may not be used as local variables or constants. They may be used as methods, subject to certain syntax restrictions.
