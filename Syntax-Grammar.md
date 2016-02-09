@@ -161,19 +161,22 @@ In general, the conflict resolution rules are as follows:
 
 The table of conflicting syntax elements, and their different interpretations, follows:
 
-Token|Regular meaning|Command call argument meaning|Notes
+Token|Binary operator meaning|Command call argument meaning|Notes
 ---|---|---|---
 `*`|Binary multiply|Splat argument|
 `&`|Binary bitwise and|Block argument|
 `+`|Binary plus|Unary plus|
 `-`|Binary minus|Unary minus|
-`/`|Binary divide|Start of regular expression literal|
-`%`|Binary modulus|Start of `%...` literal|
-`<<`|Binary left shift|Heredoc|
+`/`|Binary divide|Start of regular expression literal|Note `/=` treated as start of regular expression if no left operand is provided
+`%`|Binary modulus|Start of `%...` literal|Note `%=` treated as start of literal if no left operand is provided
+`<<`|Binary left shift|Heredoc|If does not form valid heredoc identifier, may be treated as binary left shift
 `?`|Ternary ?:|Start of character literal|Will still be treated as character literal if not preceded by whitespace. If does not form valid character literal, may be treated as ternary
-`::`|Binary reference|Unary reference (on Object)|
-`:`|Ternary ?:|Start of symbol literal|
+`::`|Binary reference|Unary reference (on Object)|Will still be treated as unary if followed by whitespace
+`:`|Ternary ?:|Start of symbol literal|Will still be treated as symbol literal if not preceded by whitespace
+`[`|Start of array reference|Start of array literal|Will still be treated as array literal if followed by whitespace
+`(`|Parentheses enclosing method call arguments|Parentheses enclosing expression for first argument|Will still be treated as enclosing first argument if followed by whitespace, which is why parentheses after method calls in Ruby must not be preceded by whitespace
 
+Also, note that `if`/`unless`/`while`/`until` will always be treated as modifiers if possible, rather than standalone expressions.
 
 Character processing details - newlines, eof
 reserved words
