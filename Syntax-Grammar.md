@@ -22,6 +22,8 @@ However, the Ruby implementation of this is fairly simplistic, based on what the
  - Exception: if the next line begins (after whitespace) with a `.`, Ruby will ignore the newline, so you can chain method calls and insert a newline before the `.`
  - Exception: In the ternary `?:` operator, Ruby will ignore a newline directly before the `:`
 
+You can force Ruby to ignore a newline by preceding it with a `\`.
+
 #Control transfer expression restrictions
 Ruby will generally raise a compile error if you use a control transfer expression (`return`/`break`/`next`/`redo`/`retry`) in a place which requires a value and it doesn't really make sense to transfer control (e.g. assignment expressions, operator expressions, conditional expressions, call arguments, explicitly scoped method calls/constant references). The main exception is that you can use a control transfer instruction on the right hand side of logical and/or operators, in order to take advantage of the short-circuiting feature.
 
@@ -178,5 +180,53 @@ Token|Binary operator meaning|Command call argument meaning|Notes
 
 Also, note that `if`/`unless`/`while`/`until` will always be treated as modifiers if possible, rather than standalone expressions.
 
-Character processing details - newlines, eof
-reserved words
+# Special characters
+
+Whitespace characters are space, tab, carriage return, form feed, vertical tab.
+
+A Ruby source file will be terminated by a NUL, EOT (^D) or SUB (^Z) character.
+
+# Reserved words
+Ruby's reserved words may not be used as local variables or constants. They may be used as methods, subject to certain syntax restrictions.
+
+    __LINE__
+    __FILE__
+    __ENCODING__
+    BEGIN
+    END
+    alias
+    and
+    begin
+    break
+    case
+    class
+    def
+    defined
+    do
+    else
+    elsif
+    end
+    ensure
+    false
+    for
+    if
+    in
+    module
+    next
+    nil
+    not
+    or
+    redo
+    rescue
+    retry
+    return
+    self
+    super
+    then
+    true
+    undef
+    unless
+    until
+    when
+    while
+    yield
