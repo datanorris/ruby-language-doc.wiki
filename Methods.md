@@ -140,6 +140,8 @@ Formal arguments are arguments specified in the method definition that can be ac
 
 The rules for valid names of formal arguments are the same as those for Ruby local variables (i.e. alphanumeric, `_` or non-ascii characters permitted, and they must begin with a non-digit, non-uppercase character).
 
+If you wish to specify a formal argument but ignore it, you can name it `_`. Unlike other names, you can use the name `_` for multiple formal arguments to a method. Ruby will assign to `_` the first call argument corresponding to a `_` formal argument.
+
 Formal arguments consist of a comma-separated list of the following types of arguments, in order:
 - 0 or more mandatory arguments, which may be (in any order):
   - Simple mandatory arguments
