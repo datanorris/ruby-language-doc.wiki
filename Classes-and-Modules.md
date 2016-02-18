@@ -3,7 +3,7 @@ Ruby classes are broadly similar to classes in object-oriented languages such as
 - They are Objects themselves (and therefore they have a class, which is Class (and Class has a class, which is itself))
 - They are not a static specification processed at compile time as in e.g. Java - they are defined at runtime
 - They are almost completely mutable - you can add, modify and delete methods, constants and instance/class variables at runtime, however you can't change what its superclass is (at least not directly)
-- They don't have a namespace of themselves - class objects are typically assigned to a Ruby constant and accessed/instantiated by accessing this constant
+- They don't really have a name or namespace of themselves - class objects are typically assigned to a Ruby constant and accessed/instantiated by accessing this constant
  - Ruby constants are always attached to a module or class, and a namespace hierarchy emerges - top-level classes are objects in constants typically attached to the Object class, other classes can be stored in constants attached to top-level classes, etc.
 - Methods are always attached to a class (or a module) and can be called on (and only on) instances of that class or its subclasses - there is no analog for the "static method" in other languages, i.e. methods which can be called on the class itself (but see singleton classes below)
 - There is almost no Ruby syntax for defining classes - classes are defined by creating a class object with a specified superclass (typically using the `class` statement) and then *executing Ruby code* which adds components to the class object such as methods, constants and class variables. This code typically includes (but is not limited to):
@@ -69,7 +69,7 @@ Module
 
 Class
 - Superclass is Module
-- Ruby disallows subclassing Class
+- Ruby disallows subclassing Class and singleton classes
 - State maintained for instances of this class:
  - A flag indicating whether it is a singleton class or not
  - Superclass is mandatory (except for BasicObject)
@@ -148,3 +148,95 @@ Specifically, the rules for mixing in a module are as follows:
     - Otherwise (i.e. this is the first ancestor module of the mixin module which was not already in the base class's superclass hierarchy), directly above the base class
 
 Note that because each ancestor module of the mixin module is explicitly mixed in, changes to the superclass hierarchy (via mixin) of a module are not reflected as additional mixins to modules/classes which have mixed in that module.
+
+#Module/class names
+Modules and classes do not intrinsically have names - although they are typically assigned to constants, they may not be. However, there are many cases where Ruby requires the name of a module/class, e.g. for writing error/warning messages and the default implementation of `Object.to_s`.
+
+When the name of a module/class is required, Ruby will search through the constant namespace (starting with `Object`) for the class, and construct the name by appending `::<name>` to the name of the first located enclosing module/class.
+
+When a class/module successfully finds its name, it will remember the result forevermore, and subsequent name requests will not result in another search.
+
+Generally, a module/class's name will be resolved when:
+- Something requests its name, or
+- It is the target of a `class` or `module` expression
+
+The name described above can be called the "true" name - if a true name is not found, then a "temporary" name will be assigned to the module/class, which describes its own class (Class, Module or a subclass of Module) and a unique object ID similar to `Object.to_s`. This temporary name will be remembered and reused until a search for the true name is successful.
+
+#Instantiation and allocator methods
+
+There is no Ruby syntax for instantiating classes - they are typically created with API methods defined on the class, most commonly `Class#new` or an overriding definition in a class object's singleton class.
+
+There is a special type of internal method called allocator methods, represented in this document with the name `<alloc>`. These are methods like any other, except they have a special method name which doesn't conform to Ruby name requirements, meaning they can't be accessed directly in Ruby code - they can only be defined and used internally through the Ruby C API.
+
+The instance creation API described below makes use of allocator methods, basically requiring them to be the most fundamental methods for instantiating classes. There is a default implementation of the allocator method in the singleton class of `BasicObject`, and other classes defined in the Ruby C API sometimes override the allocator method in their singleton class to implement custom instance creation code which can be invoked by the instance creation API.
+
+#Instance creation API
+
+    Class#new [args]
+
+This is the method you almost always use to instantiate a class - it returns the object created.
+
+First, it performs some checks and creates the object:
+- If `self` is a singleton class, raise error
+- If `self` is a class which has not been properly "initialized" (i.e. the default implementation of `Class#initialize` has not been called), raise error
+- Allocate the object with the `<alloc>` method on `self` - by default this method creates a blank object
+
+Then, it invokes what amounts to the object's constructor:
+- Call the `initialize` method on the allocated object, passing along the formal arguments, and if present, the block
+
+```
+Class#allocate
+```
+
+This method is the same as `Class#new` except it doesn't invoke the object's `initialize` method.
+
+    BasicObject::<alloc>
+    Module::<alloc>
+    Class::<alloc>
+
+The default BasicObject allocator function, and some custom allocators for Module and Class. They create and return blank objects of class BasicObject/Module/Class or subclasses thereof.
+
+    private BasicObject#initialize
+
+`initialize` is effectively the constructor method in Ruby - it is invoked by `Class#new` on its newly created object, passing along all arguments and block. This default implementation does nothing.
+
+    private Module#initialize [ <block> ]
+
+The default constructor for Module invokes, if present, the block that was passed to it, by passing that block to the default implementation of `module_exec(self)`.
+
+    private Class#initialize [ <superclass> ] [ <block> ]
+
+The default constructor for Class performs a number of functions:
+- Assign the superclass of the class - from the first argument, if present, otherwise Object
+- Invoke `inherited(self)` on the superclass
+- If a block was provided, execute it the same way as `Module#initialize` does
+
+It follows from this that you can override the `Class#initialize` method with Ruby code, select a superclass however you like, and assign it to the class by invoking this default implementation.
+
+Note that this default implementation must be invoked at some point for each class - until it's invoked the class won't have a superclass, and the `Class#new` method won't permit you to instantiate the class. Also, this implementation will raise an error if it's called twice on a single class.
+
+    private Class#inherited <subclass>
+
+This method is invoked on a class whenever it is subclassed, with the subclass as a parameter. The default implementation does nothing.
+
+#Cloning API
+Method	Kernel	clone		rb_obj_clone
+Method	Kernel	dup		rb_obj_dup
+Method	Kernel	initialize_dup		rb_obj_init_dup_clone
+Method	Kernel	initialize_clone		rb_obj_init_dup_clone
+Method	Kernel	initialize_copy		rb_obj_init_copy
+Method	Module	initialize_copy		rb_mod_init_copy
+
+#Reflection API
+Method	Kernel	class		rb_obj_class
+Method	Kernel	singleton_class		rb_obj_singleton_class
+Method	Kernel	instance_of?		rb_obj_is_instance_of
+Method	Kernel	kind_of?		rb_obj_is_kind_of
+Method	Kernel	is_a?		rb_obj_is_kind_of
+Method	Class	superclass		rb_class_superclass
+
+#Class name API
+
+    Module#name
+
+Returns the true name of the module/class, or if it doesn't have one, `nil`.
