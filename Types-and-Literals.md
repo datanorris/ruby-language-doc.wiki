@@ -46,6 +46,8 @@ Reference types also support "flags" including tainted, untrusted, frozen, and o
 # Immediate types
 Immediate type values have no object ID or unique memory location associated with them, so two of these with the same value are actually the same object e.g. `(3-2)` and `1` are the same object.
 
+Immediate type values cannot have singleton classes.
+
 ## Boolean(ish) types
 These are the literals `true`, `false` and `nil`.
 
