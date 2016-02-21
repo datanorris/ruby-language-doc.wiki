@@ -180,8 +180,8 @@ The normal class form:
 - Looks for the specified `<classname>` constant
  - If not found, it
     - Creates a new class with the given `<superclass>`
-    - Invokes `<superclass>.inherited(<newclass>)`
     - Sets the new class to the `<classname>` constant
+    - Invokes `<superclass>.inherited(<newclass>)`
  - If found, and it's not a class, raise an exception
  - If found, and its superclass (excluding singletons/mixins) doesn't match the given `<superclass>`, raise an exception
 - Makes `self` the class, pushes the class onto the class reference stack, and executes `<stmts>`
