@@ -303,6 +303,8 @@ This will raise an error if:
 - The target object is frozen
 - The target object has a different "real" class to the original object
 
+If the target and original objects are the same object, this will do nothing but return the object.
+
 This will then copy over from `<original_object>`:
 - A clone of the singleton class, under certain odd circumstances. This cloning uses the same logic as `Kernel#clone`. This procedure is undertaken if:
  - This method was invoked through `Kernel.dup`, or
