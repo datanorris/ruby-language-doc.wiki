@@ -242,33 +242,80 @@ This method is invoked on a class (excluding singleton classes) whenever it is s
 
 ***
 
-    private Module#include
+    private Module#include <mod>+
+
+Method used to include one or more modules in a class/module. Modules are included in reverse order so the first listed modules have the highest precedence in the inheritance chain.
+
+Raises error if any of the arguments is not a module (including if they are a class).
+
+For each module argument, in reverse order:
+- Invoke `arg.append_features(self)`
+- Invoke `arg.included(self)`
+
+Returns `self`
 
 ***
 
     TOPLEVEL_BINDING::eval('self')::include
 
+The singleton class of `self` in the top context (see execution context section) defines this method. In other words, if you invoke `include` from top-level Ruby code which is not nested in a class, module or method definition expression, you get this method.
+
+This method will invoke the default functionality of `Module#include` on Object, unless the context is a source file that has been loaded with `wrap=true`, in which case it will honour the encapsulation and invoke on the Module instance that was pushed onto the class reference stack due to the wrap.
+
 ***
 
-    private Module#append_features
+    private Module#append_features <target_mod>
     undef Class#append_features
+
+Implements the actual mixing in of a module into a target module/class. Invoked by `Module#include`.
+- Raises error if `<target_mod>` is not a class or module
+- Mixes `self` into `<target_mod>`
+
+Returns `self`.
+
+This method is undefined for Class objects because they can't be mixed in.
 
 ***
 
     private Module#included
 
+Invoked after `append_features` when a module is included.
+
+Default implementation does nothing and returns `nil`.
+
 ***
 
-    Kernel#extend
+    Kernel#extend <mod>+
+
+Method used to "extend" an object's callable methods with one or more modules (in other words, include those modules in the object's singleton class). Modules are extended in reverse order so the first listed modules have the highest precedence in the inheritance chain.
+
+Raises error if any of the arguments is not a module (including if they are a class).
+
+For each module argument, in reverse order:
+- Invoke `arg.extend_object(self)`
+- Invoke `arg.extended(self)`
+
+Returns `self`
 
 ***
 
-    private Module#extend_object
+    private Module#extend_object <target_obj>
     undef Class#extend_object
+
+Implements the actual mixing in of a module into the singleton class of a target object. Invoked by `Kernel#extend`.
+- Mixes `self` into singleton class of `<target_obj>`
+
+Returns `<target_obj>`.
+
+This method is undefined for Class objects because they can't be mixed in.
 
 ***
 
     private Module#extended
+
+Invoked after `extend_object` when an object is extended.
+
+Default implementation does nothing and returns `nil`.
 
 #Cloning API
 
