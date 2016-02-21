@@ -198,19 +198,21 @@ This method is the same as `Class#new` except it doesn't invoke the object's `in
     Module::<alloc>
     Class::<alloc>
 
-The default BasicObject allocator function, and some custom allocators for Module and Class. They create and return blank objects of class BasicObject/Module/Class or subclasses thereof.
+The default BasicObject allocator function, and some custom allocators for Module and Class. They create and return objects of class BasicObject/Module/Class or subclasses thereof, which are blank (except that the object's class has been set)
 
 ***
 
     private BasicObject#initialize
 
-`initialize` is effectively the constructor method in Ruby - it is invoked by `Class#new` on its newly created object, passing along all arguments and block. This default implementation does nothing.
+`initialize` is effectively the constructor method in Ruby - it is invoked by `Class#new` on its newly created object, passing along all arguments and block. This default implementation does nothing and returns `nil`.
 
 ***
 
     private Module#initialize [ <block> ]
 
 The default constructor for Module invokes, if present, the block that was passed to it, by passing that block to the default implementation of `module_exec(self)`.
+
+Returns `nil`.
 
 Note that the `module` expression does not invoke `initialize` if it creates a module.
 
@@ -222,6 +224,7 @@ The default constructor for Class performs a number of functions:
 - Assign the superclass of the class - from the first argument, if present, otherwise Object
 - Invoke `inherited(self)` on the superclass
 - If a block was provided, execute it the same way as `Module#initialize` does
+- Returns the class
 
 It follows from this that you can override the `Class#initialize` method with Ruby code, select a superclass however you like, and assign it to the class by invoking this default implementation.
 
@@ -236,12 +239,87 @@ Note that the `class` expression does not invoke `initialize` if it creates a cl
 This method is invoked on a class (excluding singleton classes) whenever it is subclassed, with the subclass as a parameter. The default implementation does nothing.
 
 #Cloning API
-Method	Kernel	clone		rb_obj_clone
-Method	Kernel	dup		rb_obj_dup
-Method	Kernel	initialize_dup		rb_obj_init_dup_clone
-Method	Kernel	initialize_clone		rb_obj_init_dup_clone
-Method	Kernel	initialize_copy		rb_obj_init_copy
-Method	Module	initialize_copy		rb_mod_init_copy
+
+***
+
+    Kernel#dup
+
+Creates a duplicate of an object:
+- Raise error if an immediate type object
+- Allocate a new object with `<alloc>` on the "real" class of the object
+- Copy to new object:
+ - Tainted flag
+ - Untrusted flag
+ - Instance variables
+ - Finalizers
+- Invoke `initialize_dup(<original_object>)` on the new object
+
+***
+
+    Kernel#clone
+
+Creates a clone of an object. This is similar to `Kernel#dup`, however `dup` is intended to be a slightly less rigorous copy, acting almost as though creating a regular new object with sufficient parameters to the constructor to end up with the same internal state. In addition to the cloning done by `Kernel#dup`, it will:
+- Clone the singleton class of the object, including copying over its:
+  - Tainted flag
+  - Untrusted flag
+  - Frozen flag
+  - Superclass
+  - Instance variables
+  - Constants
+  - Methods
+  - Clone the singleton class's metaclass too, unless the singleton class we are cloning is itself a metaclass (this restriction may be a bug)
+  - There is a bug in the 1.9.3 implementation, and this singleton cloning doesn't work correctly at present
+ - Invoke `initialize_clone(<original_object>)` instead of `initialize_dup(<original_object>)`
+ - Copy over the frozen flag
+
+***
+
+    Kernel#initialize_dup <original_object>
+    Kernel#initialize_clone <original_object>
+
+`initialize_dup` will be called on a newly dup'd object, and `initialize_clone` will be called on a newly cloned object. Their parameter is the object that this has been cloned from. The default implementation of both methods is to invoke `initialize_copy(<original_object>)`.
+
+***
+
+    Kernel#initialize_copy <original_object>
+
+Default initialization for a newly cloned or duped object, via default implementations of `initialize_dup` and `initialize_clone`.
+
+This default implementation does nothing except implement some odd checks that appear to be designed either to catch bugs in Ruby C API usage, or to catch scenarios where `initialize_copy` is invoked directly in unreasonable circumstances:
+- Raises an error if object is frozen
+- Raises an error if the "real" class of the object and `<original_object>` are different
+- Returns the object
+
+***
+
+    Module#initialize_copy <original_object>
+
+This default initializer for `dup` and `clone` on Module (and Class).
+
+This will raise an error if:
+- The original object is BasicObject
+- The original object is a singleton class
+- The target object is class that has already been initialized (either through `.initialize` constructor or `.initialize_copy` cloning). Note that this does not apply to modules.
+- The target object is frozen
+- The target object has a different "real" class to the original object
+
+This will then copy over from `<original_object>`:
+- A clone of the singleton class, under certain odd circumstances. This cloning uses the same logic as `Kernel#clone`. This procedure is undertaken if:
+ - This method was invoked through `Kernel.dup`, or
+ - This method was invoked directly on an uninitialized class, or
+ - This method was invoked directly on a module whose singleton class has never been referenced
+- The superclass (including if it's an included module)
+- The instance variables (removing any already on the target object)
+- The constants (removing any already on the target object)
+- The methods (removing any already on the target object)
+
+Returns the target object.
+
+It would appear as though this method is intended to be usable in at least some of the following interesting scenarios:
+- The common case, invoked via `dup` or `clone`
+- Overridden to provide custom behaviour, whose function would be expected to invoke the original `initialize_copy` or `initialize` if applied to a `dup` or `clone` of a class
+- Invoked directly on an uninitialized class e.g. one which has been `allocate`'d, or which has been `new`'d, `clone`'d or `dup'd` and due to overrides the relevant initializer callback was not invoked
+- Invoked directly on any module to reset all of its properties (including its inheritance chain)
 
 #Reflection API
 
