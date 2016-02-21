@@ -172,7 +172,9 @@ The instance creation API described below makes use of allocator methods, basica
 
 #Instance creation API
 
-    Class#new [args]
+***
+
+    Class#new [ <args> ]
 
 This is the method you almost always use to instantiate a class - it returns the object created.
 
@@ -184,11 +186,13 @@ First, it performs some checks and creates the object:
 Then, it invokes what amounts to the object's constructor:
 - Call the `initialize` method on the allocated object, passing along the formal arguments, and if present, the block
 
-```
-Class#allocate
-```
+***
+
+    Class#allocate
 
 This method is the same as `Class#new` except it doesn't invoke the object's `initialize` method.
+
+***
 
     BasicObject::<alloc>
     Module::<alloc>
@@ -196,15 +200,21 @@ This method is the same as `Class#new` except it doesn't invoke the object's `in
 
 The default BasicObject allocator function, and some custom allocators for Module and Class. They create and return blank objects of class BasicObject/Module/Class or subclasses thereof.
 
+***
+
     private BasicObject#initialize
 
 `initialize` is effectively the constructor method in Ruby - it is invoked by `Class#new` on its newly created object, passing along all arguments and block. This default implementation does nothing.
+
+***
 
     private Module#initialize [ <block> ]
 
 The default constructor for Module invokes, if present, the block that was passed to it, by passing that block to the default implementation of `module_exec(self)`.
 
 Note that the `module` expression does not invoke `initialize` if it creates a module.
+
+***
 
     private Class#initialize [ <superclass> ] [ <block> ]
 
@@ -219,6 +229,8 @@ Note that this default implementation must be invoked at some point for each cla
 
 Note that the `class` expression does not invoke `initialize` if it creates a class, rather it performs the same initialization actions as this default implementation.
 
+***
+
     private Class#inherited <subclass>
 
 This method is invoked on a class (excluding singleton classes) whenever it is subclassed, with the subclass as a parameter. The default implementation does nothing.
@@ -232,15 +244,40 @@ Method	Kernel	initialize_copy		rb_obj_init_copy
 Method	Module	initialize_copy		rb_mod_init_copy
 
 #Reflection API
-Method	Kernel	class		rb_obj_class
-Method	Kernel	singleton_class		rb_obj_singleton_class
-Method	Kernel	instance_of?		rb_obj_is_instance_of
-Method	Kernel	kind_of?		rb_obj_is_kind_of
-Method	Kernel	is_a?		rb_obj_is_kind_of
-Method	Class	superclass		rb_class_superclass
 
-#Class name API
+***
 
     Module#name
 
 Returns the true name of the module/class, or if it doesn't have one, `nil`.
+
+***
+
+    Kernel#class
+
+Returns the "real" (non-singleton, non-included-module) class of the object
+
+***
+
+    Kernel#singleton_class
+
+Returns the singleton class of the object
+
+***
+
+    Kernel#instance_of? <class>
+
+Returns `true` if `<class>` is the "real" (non-singleton, non-included-module) class of the object, otherwise returns `false`
+
+***
+
+    Kernel#kind_of? <mod>
+    Kernel#is_a? <mod>
+
+Returns `true` if `<mod>` is in the inheritance hierarchy of the object (including regulaar classes, superclasses and mixed-in modules), otherwise returns `false`
+
+***
+
+    Class#superclass
+
+Returns the "real" (non-singleton, non-included-module) superclass of the class
