@@ -238,6 +238,38 @@ Note that the `class` expression does not invoke `initialize` if it creates a cl
 
 This method is invoked on a class (excluding singleton classes) whenever it is subclassed, with the subclass as a parameter. The default implementation does nothing.
 
+#Mixin API
+
+***
+
+    private Module#include
+
+***
+
+    TOPLEVEL_BINDING::eval('self')::include
+
+***
+
+    private Module#append_features
+    undef Class#append_features
+
+***
+
+    private Module#included
+
+***
+
+    Kernel#extend
+
+***
+
+    private Module#extend_object
+    undef Class#extend_object
+
+***
+
+    private Module#extended
+
 #Cloning API
 
 ***
@@ -351,13 +383,31 @@ Returns `true` if `<class>` is the "real" (non-singleton, non-included-module) c
 
 ***
 
+    Module#include? <mod>
+
+Returns true if `<mod>` has been mixed in to the module/class, otherwise returns `false`
+
+***
+
     Kernel#kind_of? <mod>
     Kernel#is_a? <mod>
 
-Returns `true` if `<mod>` is in the inheritance hierarchy of the object (including regulaar classes, superclasses and mixed-in modules), otherwise returns `false`
+Returns `true` if `<mod>` is in the inheritance hierarchy of the object (including regular classes, superclasses and mixed-in modules), otherwise returns `false`
 
 ***
 
     Class#superclass
 
 Returns the "real" (non-singleton, non-included-module) superclass of the class. Raises error if class has not yet been initialized with a superclass
+
+***
+
+    Module#included_modules
+
+Returns an array of modules which have been mixed in to the module/class, in order from closest to farthest up the inheritance chain.
+
+***
+
+    Module#ancestors
+
+Returns an array of the non-singleton classes and mixed-in modules in the module/class's inheritance chain, in order from closest to farthest up the inheritance chain.
