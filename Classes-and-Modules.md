@@ -260,17 +260,17 @@ Creates a duplicate of an object:
 
 Creates a clone of an object. This is similar to `Kernel#dup`, however `dup` is intended to be a slightly less rigorous copy, acting almost as though creating a regular new object with sufficient parameters to the constructor to end up with the same internal state. In addition to the cloning done by `Kernel#dup`, it will:
 - Clone the singleton class of the object, including copying over its:
-  - Tainted flag
-  - Untrusted flag
-  - Frozen flag
-  - Superclass
-  - Instance variables
-  - Constants
-  - Methods
-  - Clone the singleton class's metaclass too, unless the singleton class we are cloning is itself a metaclass (this restriction may be a bug)
-  - There is a bug in the 1.9.3 implementation, and this singleton cloning doesn't work correctly at present
- - Invoke `initialize_clone(<original_object>)` instead of `initialize_dup(<original_object>)`
- - Copy over the frozen flag
+ - Tainted flag
+ - Untrusted flag
+ - Frozen flag
+ - Superclass
+ - Instance variables
+ - Constants
+ - Methods
+ - Clone the singleton class's metaclass too, unless the singleton class we are cloning is itself a metaclass (this restriction may be a bug)
+ - There is a bug in the 1.9.3 implementation, and this singleton cloning doesn't work correctly at present
+- Invoke `initialize_clone(<original_object>)` instead of `initialize_dup(<original_object>)`
+- Copy over the frozen flag
 
 ***
 
