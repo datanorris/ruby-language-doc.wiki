@@ -277,7 +277,7 @@ This method is undefined for Class objects because they can't be mixed in.
 
 ***
 
-    private Module#included
+    private Module#included <target_mod>
 
 Invoked after `append_features` when a module is included.
 
@@ -311,7 +311,7 @@ This method is undefined for Class objects because they can't be mixed in.
 
 ***
 
-    private Module#extended
+    private Module#extended <target_obj>
 
 Invoked after `extend_object` when an object is extended.
 
