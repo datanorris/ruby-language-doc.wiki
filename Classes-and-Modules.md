@@ -280,4 +280,4 @@ Returns `true` if `<mod>` is in the inheritance hierarchy of the object (includi
 
     Class#superclass
 
-Returns the "real" (non-singleton, non-included-module) superclass of the class
+Returns the "real" (non-singleton, non-included-module) superclass of the class. Raises error if class has not yet been initialized with a superclass
