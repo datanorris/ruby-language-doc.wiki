@@ -204,6 +204,8 @@ The default BasicObject allocator function, and some custom allocators for Modul
 
 The default constructor for Module invokes, if present, the block that was passed to it, by passing that block to the default implementation of `module_exec(self)`.
 
+Note that the `module` expression does not invoke `initialize` if it creates a module.
+
     private Class#initialize [ <superclass> ] [ <block> ]
 
 The default constructor for Class performs a number of functions:
@@ -213,11 +215,13 @@ The default constructor for Class performs a number of functions:
 
 It follows from this that you can override the `Class#initialize` method with Ruby code, select a superclass however you like, and assign it to the class by invoking this default implementation.
 
-Note that this default implementation must be invoked at some point for each class - until it's invoked the class won't have a superclass, and the `Class#new` method won't permit you to instantiate the class. Also, this implementation will raise an error if it's called twice on a single class.
+Note that this default implementation must be invoked at some point for each class created via API - until it's invoked the class won't have a superclass, and the `Class#new` method won't permit you to instantiate the class. Also, this implementation will raise an error if it's called twice on a single class.
+
+Note that the `class` expression does not invoke `initialize` if it creates a class, rather it performs the same initialization actions as this default implementation.
 
     private Class#inherited <subclass>
 
-This method is invoked on a class whenever it is subclassed, with the subclass as a parameter. The default implementation does nothing.
+This method is invoked on a class (excluding singleton classes) whenever it is subclassed, with the subclass as a parameter. The default implementation does nothing.
 
 #Cloning API
 Method	Kernel	clone		rb_obj_clone
