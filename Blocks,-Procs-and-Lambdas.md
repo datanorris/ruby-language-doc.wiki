@@ -88,3 +88,98 @@ When a block is invoked, its formal arguments are assigned according to "looser"
 
 ## Block variable declarations
 A block variable declaration is a comma-separated list of local variable names. This has the effect of explicitly declaring these local variables to be in the block's scope - if a local variable with the same name already exists in an outer scope for the block, it will be "shadowed" and inaccessible. See the variable scope section for more on this concept.
+
+# Proc API
+
+    class Proc < Object
+
+***
+
+    undef Proc::<alloc>
+
+Proc's allocator function is undefined, so you can't create Proc objects through any of the generic creation APIs such as `Class`'s `new`, `allocate` and `Kernel`'s `clone` and `dup`. However, most of these methods are overridden in the `Proc` class.
+
+***
+
+    Proc::new [ <args> ] [ <block> ]
+
+Returns a Proc object that may or may not be freshly created.
+
+First, it comes up with the Proc:
+- If a block was not passed into `Proc::new`, it will use the block passed into the method which invoked `Proc::new`
+- If a block is not found, it will raise an error
+- If the block was passed as a block call argument (i.e. it was unpacked from an existing Proc):
+ - If the existing Proc's class is the same as the class on which `new` was invoked, use the existing Proc (note either can be a subclass of `Proc`)
+ - Otherwise, create a new Proc (or subclass thereof) object with the same block, closure and lambda flag as the existing Proc
+- Otherwise, create a new Proc object with the identified block and its closure, without the lambda flag set
+
+Second, it calls the constructor:
+- Call the `initialize` method on the Proc, passing along the formal arguments, and if present, the block
+
+***
+
+    Kernel::proc [ <block> ]
+    private Kernel#proc [ <block> ]
+
+Same as invoking `Proc::new` except it does not call the constructor.
+
+***
+
+    Kernel::lambda[ <block> ]
+    private Kernel#lambda [ <block> ]
+
+Same as invoking `Proc::new` except it does not call the constructor, and it sets the lambda flag when creating a Proc from a block that was not passed as a block argument.
+
+***
+
+    Proc#dup
+
+Creates and returns a new instance of Proc (irrespective of the original object's class) with the same block, closure and lambda flag.
+
+This override does not implement any of the other usual `dup` functions such as copying tainted/untrusted flags, instance variables, finalizers and invoking `initialize_dup`.
+
+***
+
+    Proc#clone
+
+Creates and returns a new instance of the class of the original object with the same block, closure and lambda flag.
+
+Similar to `Kernel#clone`, this also copies over tainted/untrusted/frozen flags, instance variables, and clones the singleton class if present. However, it doesn't copy finalizers or invoke `initialize_clone`.
+
+***
+
+    Proc#curry [ <arity> ]
+
+Returns a new Proc object which implements "currying" over the original Proc.
+
+If the newly created Proc is invoked with the required number of arguments (as per the `<arity>` argument or, if not provided, the value provided by `Proc#arity`), it will invoke the original Proc with the passed in arguments and, if present, block.
+
+If the newly created Proc is invoked with less than the required arguments, it will return a newly created Proc which "remembers" the passed in arguments and is to be invoked with the remaining arguments not previously provided. Note that blocks and block arguments passed to the Proc in this partial argument scenario will be ignored.
+
+For example, the following are equivalent for a Proc `p` requiring 4 arguments:
+
+    p.call(1, 2, 3, 4)
+    p.curry.call(1, 2).call(3, 4)
+
+***
+
+    Proc#call [ <args> ] [ <block> ]
+    Proc#yield [ <args> ] [ <block> ]
+    Proc#[] [ <args> ] [ <block> ]
+    Proc#=== [ <args> ] [ <block> ]
+
+Invokes the Proc with the provided arguments and block, and returns its return value.
+
+***
+
+    Proc#lambda?
+
+Returns `true` if the Proc's lambda flag is set, otherwise `false`.
+
+***
+
+    Proc#arity
+
+Returns the number describing the argument structure of the proc:
+ - If the proc has no optional arguments, returns the total number of required arguments (including mandatory and post)
+ - If the proc can accept optional arguments, returns the same value, multiplied by -1, less 1
