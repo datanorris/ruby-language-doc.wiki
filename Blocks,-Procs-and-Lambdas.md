@@ -183,3 +183,8 @@ Returns `true` if the Proc's lambda flag is set, otherwise `false`.
 Returns the number describing the argument structure of the proc:
  - If the proc has no optional arguments, returns the total number of required arguments (including mandatory and post)
  - If the proc can accept optional arguments, returns the same value, multiplied by -1, less 1
+
+***
+    Proc#to_proc
+
+Returns itself
