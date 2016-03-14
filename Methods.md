@@ -116,7 +116,7 @@ The following method call:
 
 Is equivalent to:
 
-    my_hash = { key: "value }
+    my_hash = { key: "value" }
     obj.method(1, 2, 3, my_hash)
 
 ## Blocks and block arguments
@@ -580,4 +580,91 @@ Same as calling `Object#public`.
 
 Same as above but for private scope.
 
+# Method manipulation API
 
+These methods are used to create, remove, undefine and invoke methods.
+
+***
+
+    private Module#attr_reader <attribute>+
+
+For each attribute name provided (represented as a Symbol or String), define an attribute reader method with visibility public, protected or private as per the current visibility context (if the current visibility context is "modfunc", defines the attribute reader method as private).
+
+An attribute reader method named e.g. "foo" is equivalent to defining a method as follows:
+
+    def foo
+      return nil if !defined? @foo
+      @foo
+    end
+
+Returns nil.
+
+***
+
+    private Module#attr_writer <attribute>+
+
+For each attribute name provided (represented as a Symbol or String), define an attribute writer method with visibility public, protected or private as per the current visibility context (if the current visibility context is "modfunc", defines the attribute writer method as private).
+
+An attribute writer method named e.g. "foo" is equivalent to defining a method as follows:
+
+    def foo= val
+      @foo = val
+    end
+
+Returns nil.
+
+***
+
+    private Module#attr_accessor <attribute>+
+
+Equivalent to calling both `attr_reader` and `attr_writer` on the list of attributes.
+
+***
+
+    private Module#attr <attribute>, <writer> # obsolete usage
+    private Module#attr <attribute>+
+
+In the first form, `<writer>` is either `true` or `false` - if `true`, creates reader and writer methods for the attribute, otherwise just creates a reader method.
+
+In the second form, equivalent to `attr_reader`.
+
+***
+
+    private Module#define_method <name>, <arg>
+    private Module#define_method <name> { <block> }
+
+Defines a public method on `self` named `<name>` (represented as a String or Symbol) and with formal arguments and body as per `<arg>` or `<block>`. `<arg>` can be a Method, UnboundMethod or Proc object.
+
+For Method and UnboundMethod arguments:
+ - If `self` is not a subclass of the "root class" of the Method/UnboundMethod, raise an error
+ - Otherwise, create a public alias of the underlying method on `self`
+
+For Proc arguments and passed blocks:
+ - Creates a new Proc object with the block and closure, and sets its lambda flag on
+ - Defines this Proc object as a method on `self`
+
+Returns `<arg>`, if provided, otherwise returns the result of the default implementation of `Kernel#lambda()`
+
+***
+
+    Kernel#define_singleton_method <name>, <arg>
+    Kernel#define_singleton_method <name> { <block> }
+
+Equivalent to calling `define_method` on `self.singleton_class`
+
+***
+
+    BasicObject#__send__ <name>, [ <args> ] [ <block> ]
+    Kernel#send <name>, [ <args> ] [ <block> ]
+
+Invokes the method `<name>` on `self` passing in any `<args>` and `<block>` provided, and returning its result.
+
+***
+
+    Kernel#public_send <name>, [ <args> ] [ <block> ]
+
+Similar to `Kernel#send`, except it invokes the method as though with a "full" method call, and the associated visibility checks and processing are performed.
+
+Method (private)	Module	alias_method		rb_mod_alias_method
+Method (private)	Module	undef_method		rb_mod_undef_method
+Method (private)	Module	remove_method		rb_mod_remove_method
