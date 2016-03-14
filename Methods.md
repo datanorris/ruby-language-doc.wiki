@@ -514,3 +514,70 @@ Returns `true` if `<method>` (represented as a String or Symbol) is a private me
     Module#method_defined? <method>
 
 Returns `true` if `<method>` (represented as a String or Symbol) is a public or protected method defined on this module or one of its superclasses and is not flagged as "not implemented", or `false` otherwise.
+
+# Method visibility API
+
+These methods are used to alter the visibility of methods, and to set the default visibility for future methods defined.
+
+***
+
+    private Module#public [ <method>+ ]
+
+If no arguments provided, sets the visibility context to public.
+
+If a list of methods provided (represented as Strings or Symbols), sets the visibility of those methods to public in `self`.
+
+Returns `self`.
+
+***
+
+    private Module#protected [ <method>+ ]
+
+Same as `Module#public` but for protected scope.
+
+***
+
+    private Module#private [ <method>+ ]
+
+Same as `Module#public` but for private scope.
+
+***
+
+    private Module#module_function [ <method>+ ]
+    undef Class#module_function	
+
+If `self` is a Class, raises an error.
+
+If no arguments provided, sets the visibility context to "modfunc". All methods defined in a "modfunc" context will be created twice - as private methods on the target module, and as public methods on the target module's singleton class. In this way, they are accessible both by calling directly on the module (i.e. as a "static" method) and by calling on instances of the module.
+
+If a list of methods is provided (represented as Strings or Symbols), sets the visibility of those methods to private in `self`, and creates a public alias of each method in `self`'s singleton class.
+
+Returns `self`.
+
+***
+
+    Module#private_class_method <method>+
+
+Sames as calling `self.singleton_class.private` for the list of methods provided.
+
+***
+
+    Module#public_class_method <method>+
+
+Sames as calling `self.singleton_class.public` for the list of methods provided.
+
+***
+
+    TOPLEVEL_BINDING::eval('self')::public [ <method>+ ]
+
+The singleton class of self in the top context (see execution context section) defines this method. In other words, if you invoke `public` from top-level Ruby code which is not nested in a class, module or method definition expression, you get this method.
+
+Same as calling `Object#public`.
+
+***
+
+    TOPLEVEL_BINDING::eval('self')::private[ <method>+ ]
+
+Same as above but for private scope.
+
+
