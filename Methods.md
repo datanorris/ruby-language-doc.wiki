@@ -465,11 +465,52 @@ Returns an array of public and protected methods accessible to this object, eith
 - If `<include_super>` is provided and is `false` or `nil`, returns the same result as `Kernel#singleton_methods(false)`
 - Otherwise, returns all public and protected methods defined in the inheritance tree
 
-Method	Module	public_instance_methods		rb_class_public_instance_methods
-Method	Module	protected_instance_methods		rb_class_protected_instance_methods
-Method	Module	private_instance_methods		rb_class_private_instance_methods
-Method	Module	instance_methods		rb_class_instance_methods
-Method	Module	public_method_defined?		rb_mod_public_method_defined
-Method	Module	protected_method_defined?		rb_mod_protected_method_defined
-Method	Module	private_method_defined?		rb_mod_private_method_defined
-Method	Module	method_defined?		rb_mod_method_defined
+***
+
+    Module#public_instance_methods [ <include_super> ]
+
+Returns an array of public methods defined by this module for its instances.
+- If `<include_super>` is provided and is `false` or `nil`, returns public methods defined on this module
+- Otherwise, returns all public methods defined in this module and its superclasses (including included modules)
+
+***
+
+    Module#protected_instance_methods [ <include_super> ]
+
+Similar to `Module#public_instance_methods` except returns protected methods.
+
+***
+
+    Module#private_instance_methods [ <include_super> ]
+
+Similar to `Module#public_instance_methods` except returns private methods.
+
+***
+
+    Module#instance_methods [ <include_super> ]
+
+Similar to `Module#public_instance_methods` except returns public and protected methods.
+
+***
+
+    Module#public_method_defined? <method>
+
+Returns `true` if `<method>` (represented as a String or Symbol) is a public method defined on this module or one of its superclasses, or `false` otherwise.
+
+***
+
+    Module#protected_method_defined? <method>
+
+Returns `true` if `<method>` (represented as a String or Symbol) is a protected method defined on this module or one of its superclasses, or `false` otherwise.
+
+***
+
+    Module#private_method_defined? <method>
+
+Returns `true` if `<method>` (represented as a String or Symbol) is a private method defined on this module or one of its superclasses, or `false` otherwise.
+
+***
+
+    Module#method_defined? <method>
+
+Returns `true` if `<method>` (represented as a String or Symbol) is a public or protected method defined on this module or one of its superclasses and is not flagged as "not implemented", or `false` otherwise.
