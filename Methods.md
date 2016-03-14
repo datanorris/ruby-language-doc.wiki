@@ -425,6 +425,51 @@ With some explicit exceptions, in Ruby's internal C code (i.e. the Ruby engine c
 
 For example, you can alter the `Array.new` method for different behaviour when `Array.new` is called in Ruby code. However, when Ruby code contains an array literal such as `[1, 2]`, Ruby will create this array without reference to the `Array.new` method, or any other Ruby method - the behaviour of array literals can't be altered. Similarly, if you then call the "Hash.to_a" method on a Hash object to convert it to an array (assuming you have not altered `Hash.to_a`), it will create an array without reference to any Ruby methods.
 
-# Security
+# Method reflection API
 
-TODO
+These methods are used to examine what methods are available to be called on an object, or what methods are defined for a class or module for use on its instances. They return an Array containing symbols representing the names of available methods (excluding the allocator function).
+
+***
+
+    Kernel#public_methods [ <include_super> ]
+
+Returns an array of public methods accessible to this object.
+- If `<include_super>` is provided and is `false` or `nil`, returns public methods defined on all singleton classes and included modules in the inheritance tree up to and including its true class
+- Otherwise, returns all public methods defined in the inheritance tree
+
+***
+
+    Kernel#protected_methods [ <include_super> ]
+
+Similar to `Kernel#public_methods` except returns protected methods.
+
+***
+
+    Kernel#private_methods [ <include_super> ]
+
+Similar to `Kernel#public_methods` except returns private methods.
+
+***
+
+    Kernel#singleton_methods [ <include_super> ]
+
+Returns an array of public and protected methods accessible to this object via its singleton class.
+- If `<include_super>` is provided and is `false` or `nil`, returns methods defined on its singleton class
+- Otherwise, returns methods defined on all singleton classes and included modules in the inheritance tree up to and excluding its true class
+
+***
+
+    Kernel#methods [ <include_super> ]
+
+Returns an array of public and protected methods accessible to this object, either in its full inheritance tree or in its singleton class only.
+- If `<include_super>` is provided and is `false` or `nil`, returns the same result as `Kernel#singleton_methods(false)`
+- Otherwise, returns all public and protected methods defined in the inheritance tree
+
+Method	Module	public_instance_methods		rb_class_public_instance_methods
+Method	Module	protected_instance_methods		rb_class_protected_instance_methods
+Method	Module	private_instance_methods		rb_class_private_instance_methods
+Method	Module	instance_methods		rb_class_instance_methods
+Method	Module	public_method_defined?		rb_mod_public_method_defined
+Method	Module	protected_method_defined?		rb_mod_protected_method_defined
+Method	Module	private_method_defined?		rb_mod_private_method_defined
+Method	Module	method_defined?		rb_mod_method_defined
