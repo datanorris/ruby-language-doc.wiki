@@ -665,6 +665,26 @@ Invokes the method `<name>` on `self` passing in any `<args>` and `<block>` prov
 
 Similar to `Kernel#send`, except it invokes the method as though with a "full" method call, and the associated visibility checks and processing are performed.
 
-Method (private)	Module	alias_method		rb_mod_alias_method
-Method (private)	Module	undef_method		rb_mod_undef_method
-Method (private)	Module	remove_method		rb_mod_remove_method
+***
+
+    private Module#alias_method <new_name>, <old_name>
+
+Creates an alias of `<old_name>` as `<new_name>` in `self`. Both names must be represented as a String or Symbol. Contrast with the `alias` expression which creates an alias in the class base context.
+
+Returns `self`.
+
+***
+
+    private Module#undef_method <name>+
+
+Marks a list of methods as undefined in `self`. Names must be represented as a String or Symbol. Contrast with the `undef` expression which undefines methods in the class base context.
+
+Returns `self`.
+
+***
+
+    private Module#remove_method <name>+
+
+Remove a list of methods from `self`. Names must be represented as a String or Symbol. Methods must be defined directly on `self` (as opposed to superclasses).
+
+Returns `self`.
