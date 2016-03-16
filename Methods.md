@@ -688,3 +688,79 @@ Returns `self`.
 Remove a list of methods from `self`. Names must be represented as a String or Symbol. Methods must be defined directly on `self` (as opposed to superclasses).
 
 Returns `self`.
+
+# Method callback API
+
+These methods are invoked by the Ruby core in certain circumstances, and are expected to accept arguments and respond as described here. Default implementations are also described here.
+
+***
+
+    private BasicObject#singleton_method_added <method>
+
+Invoked when a method is defined or aliased on an object's singleton class. In parameter is the method name in symbol form.
+
+Default implementation does nothing.
+
+***
+
+    private BasicObject#singleton_method_removed <method>
+
+Invoked when a method is removed from an object's singleton class. In parameter is the method name in symbol form.
+
+Default implementation does nothing.
+
+***
+
+    private BasicObject#singleton_method_undefined <method>
+
+Invoked when a method is undefined on an object's singleton class. In parameter is the method name in symbol form.
+
+Default implementation does nothing.
+
+***
+
+    private BasicObject#method_added <method>
+
+Invoked when a method is defined or aliased on a class or module which is not a singleton (if it's a singleton, singleton_method_added will be invoked on its attached object instead). In parameter is the method name in symbol form.
+
+Default implementation does nothing.
+
+***
+
+    private BasicObject#method_removed <method>
+
+Invoked when a method is removed from a class or module which is not a singleton (if it's a singleton, singleton_method_removed will be invoked on its attached object instead). In parameter is the method name in symbol form.
+
+Default implementation does nothing.
+
+***
+
+    private BasicObject#method_undefined <method>
+
+Invoked when a method is undefined on a class or module which is not a singleton (if it's a singleton, singleton_method_undefined will be invoked on its attached object instead). In parameter is the method name in symbol form.
+
+Default implementation does nothing.
+
+***
+
+    private BasicObject#method_missing <name>, [ <args>+ ] [ <block> ]
+
+This method is invoked by Ruby core when it has attempted to invoke a method on an object but the method was not defined for it. In this case, Ruby will invoke `method_missing` with the method's name in symbol form, and the arguments and block that it was invoked with.
+
+Ruby expects `method_missing` to implement the method requested and return its value, or else raise `NoMethodError` if it does not implement it. Ruby also expects that the `respond_to?` and `respond_to_missing?` methods are consistent with `method_missing`.
+
+Default behaviour is to raise a NoMethodError (or in the case of a variable call, a NameError). The description on the exception can contain further specifics of why the method was not resolved (e.g. inaccessible visibility, can't invoke `super`)
+
+***
+
+    Kernel#respond_to?
+
+obj_respond_to
+
+***
+
+    Kernel#respond_to_missing?
+
+obj_respond_to_missing
+
+
