@@ -258,31 +258,33 @@ Remove the named instance variable (represented in String or Symbol form, e.g. `
 
     Module#class_variables
 
-rb_mod_class_variables
+Returns an array of class variable names in Symbol form that are defined on `self`.
 
 ***
 
-    Module#class_variable_get
+    Module#class_variable_get <name>
 
-rb_mod_cvar_get
-
-***
-
-    Module#class_variable_set
-
-rb_mod_cvar_set
+Returns the value of the named class variable (represented in String or Symbol form, e.g. `:@@cvar`) from `self` or one of its associated classes, as per the class variable get protocol.
 
 ***
 
-    Module#class_variable_defined?
+    Module#class_variable_set <name>, <value>
 
-rb_mod_cvar_defined
+Assigns the provided value to the named class variable (represented in String or Symbol form, e.g. `:@@cvar`) on `self` or one of its associated classes, as per the class variable set protocol, and returns the assigned value.
 
 ***
 
-    Module#remove_class_variable
+    Module#class_variable_defined? <name>
 
-rb_mod_remove_cvar
+Returns `true` if the named class variable (represented in String or Symbol form, e.g. `:@@cvar`) is defined on `self` or one of its associated classes, as per the class variable get protocol, otherwise `false`.
+
+Note that unlike class variable gets, this will not remove any class variables from any intermediary classes.
+
+***
+
+    Module#remove_class_variable <name>
+
+Remove the named class variable (represented in String or Symbol form, e.g. `:@@cvar`) from `self`, returning its value.
 
 # Global variable API
 
@@ -291,7 +293,7 @@ rb_mod_remove_cvar
     Kernel::global_variables
     private Kernel#global_variables
 
-rb_f_global_variables
+Returns an array of defined global variable names in Symbol form, in addition to the symbols `:$1` through `:$9`.
 
 ***
 
@@ -311,15 +313,19 @@ rb_f_untrace_var
 
 ***
 
-    Module::constants
+    Module#constants [ <include_super> ]
 
-rb_mod_s_constants
+`<include_super>` is a true/false value specifying whether to include constants present in superclasses, and defaults to `true` if not provided.
+
+Returns an array of public constant names in Symbol form defined on `self` (if `<include_super>` is `false`) or defined on `self` or one of its superclasses, stopping the search at the `Object` class unless `Object` is `self` (if `<include_super>` is `true`).
 
 ***
 
-    Module#constants
+    Module::constants
 
-rb_mod_constants
+If this is invoked with arguments, or not invoked on the Module class, then it performs the same function as `Module#constants`.
+
+Otherwise, it returns (more or less) an array of public constants accessible by implicitly namespaced reference from the current context - specifically, all the constants defined on the constant base context class or its superclasses, in addition to all constants defined directly on other classes that are part of the class reference stack and eligible to be constant base contexts.
 
 ***
 
