@@ -325,13 +325,13 @@ Returns an array of public constant names in Symbol form defined on `self` (if `
 
 If this is invoked with arguments, or not invoked on the Module class, then it performs the same function as `Module#constants`.
 
-Otherwise, it returns (more or less) an array of public constants accessible by implicitly namespaced reference from the current context - specifically, all the constants defined on the constant base context class or its superclasses, in addition to all constants defined directly on other classes that are part of the class reference stack and eligible to be constant base contexts.
+Otherwise, it returns (more or less) an array of public constants accessible by implicitly namespaced reference from the current context - specifically, all the constants defined on the constant base context class or its superclasses, stopping at Object unless the constant base context is Object, in addition to all constants defined directly on other classes that are part of the class reference stack and eligible to be constant base contexts.
 
 ***
 
-    Module#const_get
+    Module#const_get <name>, [ <include_super> ]
 
-rb_mod_const_get
+Returns the value of the named constant (as represented by a String or Symbol object) as defined on `self`, if `<include_super>` is false, otherwise as defined on `self` or any of its superclasses, or if `self` is a non-class module, on Object or any of its superclasses. `<include_super>` defaults to true.
 
 ***
 
