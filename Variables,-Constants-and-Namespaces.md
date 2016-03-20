@@ -219,3 +219,146 @@ The query returns `true` if the constant is defined and `false` if it is not. Th
 - If querying for public only, and a private constant is found, it will return `false`
 - If a constant is eligible for autoload, it will return `true` unless its associated file has already been successfully loaded, in which case it'll return `false`. It will not attempt the autoload.
 - It will not invoke `const_missing`
+
+# Instance variable API
+
+***
+
+    Kernel#instance_variables
+
+rb_obj_instance_variables
+
+***
+
+    Kernel#instance_variable_get
+
+rb_obj_ivar_get
+
+***
+
+    Kernel#instance_variable_set
+
+rb_obj_ivar_set
+
+***
+
+    Kernel#instance_variable_defined?
+
+rb_obj_ivar_defined
+
+***
+
+    private Kernel#remove_instance_variable
+
+rb_obj_remove_instance_variable
+
+# Class variable API
+
+***
+
+    Module#class_variables
+
+rb_mod_class_variables
+
+***
+
+    Module#class_variable_get
+
+rb_mod_cvar_get
+
+***
+
+    Module#class_variable_set
+
+rb_mod_cvar_set
+
+***
+
+    Module#class_variable_defined?
+
+rb_mod_cvar_defined
+
+***
+
+    Module#remove_class_variable
+
+rb_mod_remove_cvar
+
+# Global variable API
+
+***
+
+    Kernel::global_variables
+    private Kernel#global_variables
+
+rb_f_global_variables
+
+***
+
+    Kernel::trace_var
+    private Kernel#trace_var
+
+rb_f_trace_var
+
+***
+
+    Kernel::untrace_var
+    private Kernel#untrace_var
+
+rb_f_untrace_var
+
+# Constant API
+
+***
+
+    Module::constants
+
+rb_mod_s_constants
+
+***
+
+    Module#constants
+
+rb_mod_constants
+
+***
+
+    Module#const_get
+
+rb_mod_const_get
+
+***
+
+    Module#const_set
+
+rb_mod_const_set
+
+***
+
+    Module#const_defined?
+
+rb_mod_const_defined
+
+***
+
+    private Module#remove_const
+
+rb_mod_remove_const
+
+***
+
+    Module#const_missing
+
+rb_mod_const_missing
+
+***
+
+    Module#public_constant
+
+rb_mod_public_constant
+
+***
+
+   Module#private_constant
+
+rb_mod_private_constant
