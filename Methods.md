@@ -773,3 +773,73 @@ This method is invoked by Ruby core in order to query whether an object can resp
 Ruby expects the object's `method_missing` and `respond_to?` implementations to be consistent with `respond_to_missing?`. However, note that although this method can specify that `method_missing` responds only to non-private calls, there does not appear to be a way to enforce this in the implementation of `method_missing`, so presumably you can get away with this inconsistency.
 
 The default behaviour is to return `false`.
+
+# Method encapsulation API
+
+    class Method < Object
+    undef Method::<alloc>	
+    undef Method::new	
+    class UnboundMethod < Object
+    undef UnboundMethod::<alloc>
+    undef UnboundMethod::new
+
+Methods are not objects, however you can encapsulate a method in an object via the Method and UnboundMethod objects. These objects can't be created directly, only through specific APIs to wrap existing methods. These methods can then be invoked on any object which is of the same class as the original target (if it exists), and an instance of the original class/module which defined the method.
+
+When created, these objects have the following properties:
+- The method encapsulated - note that the method is essentially captured by value on creation of the object, and its details will be preserved if there are any changes to the underlying method (except if the Method object is defined to invoke `method_missing`)
+- The receiving class - this method can only be invoked on target objects which are instances of the receiving class. The receiving class is either the class which implements the method (which should probably include singleton classes if the method is implemented on a module included in the singleton class, but doesn't, an apparent bug), or the true class of the target object (if present), whichever is lower in the target object's inheritance hierarchy.
+- The target object - the object on which the method is invoked when this Method object is invoked. Method objects have a target object - UnboundMethod objects do not, and can only be invoked by way of creating a Method object based of the UnboundMethod object
+
+***
+
+    Kernel#method <name>
+
+Creates and returns a Method object bound to `self` for the method name specified (represented as a String or Symbol).
+
+If the method is defined on the object, it will capture and preserve that definition. If not, and `self.respond_to_missing? <name>, true` indicates that the object can respond via `method_missing`, when the Method object is invoked it will invoke the current implementation of `method_missing` on the target object.
+
+In the `method_missing` case, it appears that the receiving class is defined inconsistently, and may be either `self`'s true class or its singleton class - I'm not sure what the intention here is.
+
+***
+
+    Kernel#public_method <name>
+
+Similar to `Kernel#method`, however only succeeding for methods defined as public or invokable according to `self.respond_to_missing? <name>, false`
+
+***
+
+    Module#instance_method <name>
+
+Creates and returns an UnboundMethod object for the method name specified (represented as a String or Symbol). This will only succeed for methods defined by the module or its superclasses (as opposed to implemented in `method_missing`), and it will capture and preserve that definition.
+
+The receiving class is the class implementing the method, or the first non-singleton class in `self`'s superclass hierarchy, whichever comes first in the hierarchy.
+
+***
+
+    Module#public_instance_method <name>
+
+Similar to `Module#instance_method`, however only succeeding for methods defined as public.
+
+***
+
+    Method#unbind
+
+Creates and returns an UnboundMethod object corresponding to `self` with no target object bound. Preserves the receiving class.
+
+
+Method	UnboundMethod	bind		umethod_bind
+
+Method	Method	call		rb_method_call
+Method	Method	[]		rb_method_call
+Method	Method	to_proc		method_proc
+
+Method	Method	receiver		method_receiver
+Method	Method	name		method_name
+Method	UnboundMethod	name		method_name
+Method	Method	owner		method_owner
+Method	UnboundMethod	owner		method_owner
+
+Method	Method	clone		method_clone
+Method	UnboundMethod	clone		method_clone
+Method	Method	arity		method_arity_m
+Method	UnboundMethod	arity		method_arity_m
