@@ -870,6 +870,15 @@ Returns the class/module on which the underlying method was defined.
     Method#arity
     UnboundMethod#arity
 
+Returns the number describing the argument structure of the method:
+- If the method has no optional arguments, returns the total number of required arguments (including mandatory and post)
+- If the method can accept optional arguments, returns the same value, multiplied by -1, less 1
 
-Method	Method	clone		method_clone
-Method	UnboundMethod	clone		method_clone
+***
+
+    Method#clone
+    UnboundMethod#clone
+
+Creates and returns a new instance of the class of `self` with the same properties.
+
+Similar to `Kernel#clone`, this also copies over tainted/untrusted/frozen flags, instance variables, and clones the singleton class if present. However, it doesn't copy finalizers or invoke `initialize_clone`.
