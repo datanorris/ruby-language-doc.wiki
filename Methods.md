@@ -826,20 +826,50 @@ Similar to `Module#instance_method`, however only succeeding for methods defined
 
 Creates and returns an UnboundMethod object corresponding to `self` with no target object bound. Preserves the receiving class.
 
+***
 
-Method	UnboundMethod	bind		umethod_bind
+    UnboundMethod#bind <object>
 
-Method	Method	call		rb_method_call
-Method	Method	[]		rb_method_call
-Method	Method	to_proc		method_proc
+Creates and returns a Method object corresponding to `self` with `<object>` bound as the target object. Raises an error if `<object>` is not an instance of `self`'s receiving class. Restricts the new Method's receiving class inconsistently to either the true class or singleton class of `<object>`.
 
-Method	Method	receiver		method_receiver
-Method	Method	name		method_name
-Method	UnboundMethod	name		method_name
-Method	Method	owner		method_owner
-Method	UnboundMethod	owner		method_owner
+***
+
+    Method#call [ <args> ] [ <block> ]
+    Method#[] [ <args> ] [ <block> ]
+
+Invokes the method on the target object with the provided arguments and block, and returns its result. 
+
+***
+
+    Method#to_proc
+
+Creates and returns a Proc object with lambda flag set which, when called, invokes the method with arguments and block passed to the proc call, and returns the return value.
+
+***
+
+    Method#receiver
+
+Returns the bound target object.
+
+***
+
+    Method#name
+    UnboundMethod#name
+
+Returns the name of the underlying method, in symbol form.
+
+***
+
+    Method#owner
+    UnboundMethod#owner
+
+Returns the class/module on which the underlying method was defined.
+
+***
+
+    Method#arity
+    UnboundMethod#arity
+
 
 Method	Method	clone		method_clone
 Method	UnboundMethod	clone		method_clone
-Method	Method	arity		method_arity_m
-Method	UnboundMethod	arity		method_arity_m
