@@ -753,14 +753,23 @@ Default behaviour is to raise a NoMethodError (or in the case of a variable call
 
 ***
 
-    Kernel#respond_to?
+    Kernel#respond_to? <name>, [ <include_private> ]
 
-obj_respond_to
+This method is invoked by Ruby core in order to query whether an object can respond to a given method name - whether because the method is defined for the object, or through implementation of `method_missing`. Parameters are the method name in symbol form, and an optional true/false value specifying whether to include private methods in the query (defaults to false). The method returns a true/false value specifying whether the object responds, including returning `false` if the object responds under private method call conditions only and the `<include_private>` parameter was not set.
+
+Ruby expects the methods defined on an object and its `method_missing` and `respond_to_missing?` implementations to be consistent with `respond_to?`.
+
+The default behaviour is to:
+- Respond `false` if the method has been defined but flagged as "not implemented" (by the Ruby C API) - this is done when API methods are not implemented on certain architectures, and when invoked such methods raise a not implemented exception.
+- Respond `true` if the method is defined for the object, and if `<include_private>` is not set, the method is non-private
+- Otherwise, delegate to `respond_to_missing?`
 
 ***
 
-    Kernel#respond_to_missing?
+    Kernel#respond_to_missing? <name>, [ <include_private> ]
 
-obj_respond_to_missing
+This method is invoked by Ruby core in order to query whether an object can respond to a given method name via implementation of `method_missing`. The parameters and return value are the same as for `respond_to?`.
 
+Ruby expects the object's `method_missing` and `respond_to?` implementations to be consistent with `respond_to_missing?`. However, note that although this method can specify that `method_missing` responds only to non-private calls, there does not appear to be a way to enforce this in the implementation of `method_missing`, so presumably you can get away with this inconsistency.
 
+The default behaviour is to return `false`.
