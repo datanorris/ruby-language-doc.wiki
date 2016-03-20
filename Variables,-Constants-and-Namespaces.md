@@ -226,31 +226,31 @@ The query returns `true` if the constant is defined and `false` if it is not. Th
 
     Kernel#instance_variables
 
-rb_obj_instance_variables
+Returns an array of instance variable names in Symbol form that are defined on `self`.
 
 ***
 
-    Kernel#instance_variable_get
+    Kernel#instance_variable_get <name>
 
-rb_obj_ivar_get
-
-***
-
-    Kernel#instance_variable_set
-
-rb_obj_ivar_set
+Returns the value of the named instance variable (represented in String or Symbol form, e.g. `:@ivar`) from `self`.
 
 ***
 
-    Kernel#instance_variable_defined?
+    Kernel#instance_variable_set <name>, <value>
 
-rb_obj_ivar_defined
+Assigns the provided value to the named instance variable (represented in String or Symbol form, e.g. `:@ivar`) on `self` and returns the assigned value.
 
 ***
 
-    private Kernel#remove_instance_variable
+    Kernel#instance_variable_defined? <name>
 
-rb_obj_remove_instance_variable
+Returns `true` if the named instance variable (represented in String or Symbol form, e.g. `:@ivar`) is defined on `self`, otherwise `false`.
+
+***
+
+    private Kernel#remove_instance_variable <name>
+
+Remove the named instance variable (represented in String or Symbol form, e.g. `:@ivar`) from `self`, returning its value.
 
 # Class variable API
 
@@ -359,6 +359,6 @@ rb_mod_public_constant
 
 ***
 
-   Module#private_constant
+    Module#private_constant
 
 rb_mod_private_constant
