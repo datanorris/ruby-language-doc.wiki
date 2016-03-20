@@ -49,11 +49,13 @@ Immediate type values have no object ID or unique memory location associated wit
 Immediate type values cannot have singleton classes.
 
 ## Boolean(ish) types
-These are the literals `true`, `false` and `nil`.
+These are the literals `true`, `false` and `nil`. There are also the corresponding constants `TRUE`, `FALSE` and `NIL` defined on `Object`.
 
     true.class  => TrueClass
     false.class => FalseClass
     nil.class   => NilClass
+
+These 3 classes only have their 1 corresponding instance, and can't be instantiated to create further instances (the `<alloc>` and `new` methods are undefined on their metaclasses).
 
 In true/false contexts, `false` and `nil` evaluate to `false`, every other value evaluates to `true`.
 
