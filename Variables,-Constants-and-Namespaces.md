@@ -331,40 +331,42 @@ Otherwise, it returns (more or less) an array of public constants accessible by 
 
     Module#const_get <name>, [ <include_super> ]
 
-Returns the value of the named constant (as represented by a String or Symbol object) as defined on `self`, if `<include_super>` is false, otherwise as defined on `self` or any of its superclasses, or if `self` is a non-class module, on Object or any of its superclasses. `<include_super>` defaults to true.
+Returns the value of the named constant (represented in String or Symbol form) as defined on `self`, if `<include_super>` is false, otherwise as defined on `self` or any of its superclasses, or if `self` is a non-class module, on Object or any of its superclasses. `<include_super>` defaults to true.
 
 ***
 
-    Module#const_set
+    Module#const_set <name>, <value>
 
-rb_mod_const_set
-
-***
-
-    Module#const_defined?
-
-rb_mod_const_defined
+Assigns the provided value to the named constant (represented in String or Symbol form) on `self`, and returns the assigned value.
 
 ***
 
-    private Module#remove_const
+    Module#const_defined? <name>, [ <include_super> ]
 
-rb_mod_remove_const
-
-***
-
-    Module#const_missing
-
-rb_mod_const_missing
+Returns `true` if the named constant (represented in String or Symbol form) is defined on `self`, if `<include_super>` is false, otherwise as defined on `self` or any of its superclasses, or if `self` is a non-class module, on Object or any of its superclasses, otherwise `false`. `<include_super>` defaults to true.
 
 ***
 
-    Module#public_constant
+    private Module#remove_const <name>
 
-rb_mod_public_constant
+Remove the named constant (represented in String or Symbol form) from `self`, returning its value. This also works for removing autoload constant placeholders, in which case it returns `nil`.
 
 ***
 
-    Module#private_constant
+    Module#const_missing <name>
 
-rb_mod_private_constant
+Invoked by Ruby in order to access constants not defined directly on a class/module. Expected to return the value of the named constant (represented in String or Symbol form), or else raise a NameError if the constant is not defined by this method.
+
+Default behaviour is to raise NameError.
+
+***
+
+    Module#public_constant <name>+
+
+Make a list of constants (represented in String or Symbol form) defined on `self` public. Returns `self`.
+
+***
+
+    Module#private_constant <name>+
+
+Make a list of constants (represented in String or Symbol form) defined on `self` private. Returns `self`.
