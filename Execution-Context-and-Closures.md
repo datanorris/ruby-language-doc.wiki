@@ -137,5 +137,15 @@ There are 4 execution contexts that come from the class reference stack. All of 
  - `def` statements (excluding singleton method form) - determines if the method will be created public, protected or private. If the visibility is "modfunc", it will create the method as private on the target class and also as public on the singleton class of the target class.
  - `attr`, `attr_reader`, `attr_writer`, `attr_accessor` methods - determines if the methods will be created public, protected or private. If the visibility is "modfunc" this is the same as "private".
 
-# The Binding class
-Binding objects can be created at any point and encapsulate all of the execution contexts described here. They can be used to evaluate a string as Ruby code under the Binding's contexts.
+# Dynamic Evaluation
+
+There are a few ways in which Ruby code can be run within a dynamically chosen execution context:
+- A block can be evaluated in a modified context, where it's run with a modified `self` and with an additional class pushed on the class reference stack. The newly pushed class forms a class base but is not eligible to be a constant base or class variable base. There are 2 options:
+ - The block can be run in the context of an object, such that `self` will be the object and the class base will be its singleton class (or `nil` if the object is immediate)
+ - The block can be run in the context of a module/class, such that the module/class will be both `self` and the class base
+- A String of text can be compiled as Ruby code in a dynamically chosen context and then evaluated. The context is as though the Ruby code was an ordinary block, rather than a String - it has access to local/dynamic variable contexts, `self`, the class reference stack, and all other context information (e.g. that required for `super`). Also, like blocks, the evaluated String forms its own dynamic variable context. There are 4 variations:
+ - Current context - all the context is taken from the current context at the point that the evaluation API is called
+ - Current context with modified `self`
+ - Current context with modified `self` and class reference stack - there are 2 options for this similar to the options for blocks above, except that the pushed class reference is potentially eligible to be a constant base and class variable base
+ - Binding context - the complete current context (including e.g. context required for `super`) can be encapsulated in a Binding object through API, and then a string can be evaluated in the the context associated with the Binding object.
+    - Note that after the string is compiled (but before its evaluated), the dynamic variable context of the String will be added on to the dynamic variable context stack in the Binding object. Therefore, any local variables defined by the String will be captured in the Binding object's closure for potential use elsewhere, before the String is evaluated.
