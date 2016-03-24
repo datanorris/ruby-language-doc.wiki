@@ -141,14 +141,14 @@ There are 4 execution contexts that come from the class reference stack. All of 
 
 There are a few ways in which Ruby code can be run within a dynamically chosen execution context.
 
-A block can be evaluated in a modified context, where it's run with a modified `self` and with an additional class pushed on the class reference stack. The newly pushed class forms a class base but is not eligible to be a constant base or class variable base. There are 2 options:
+A block can be evaluated in a modified context, where it's run with a modified `self` and with an additional class pushed onto the block's existing class reference stack. The newly pushed class forms a class base but is not eligible to be a constant base or class variable base. There are 2 options:
 - The block can be run in the context of an object, such that `self` will be the object and the class base will be its singleton class (or `nil` if the object is immediate)
 - The block can be run in the context of a module/class, such that the module/class will be both `self` and the class base
 
-A String of text can be compiled as Ruby code in a dynamically chosen context and then evaluated. The context is as though the Ruby code was an ordinary block, rather than a String - it has access to local/dynamic variable contexts, `self`, the class reference stack, and all other context information (e.g. that required for `super`). Also, like blocks, the evaluated String forms its own dynamic variable context. There are 4 variations:
+A String of text can be compiled as Ruby code (grammatically it's treated as a sourcefile) in a dynamically chosen context and then evaluated. The context is as though the Ruby code was an ordinary block, rather than a String - it has access to local/dynamic variable contexts, `self`, the class reference stack, and all other context information (e.g. that required for `super`). Also, like blocks, the evaluated String forms its own dynamic variable context. There are 4 variations:
 - Current context - all the context is taken from the current context at the point that the evaluation API is called
 - Current context with modified `self`
-- Current context with modified `self` and class reference stack - there are 2 options for this similar to the options for blocks above, except that the pushed class reference is potentially eligible to be a constant base and class variable base
+- Current context with modified `self` and class reference stack - there are 2 options for this similar to the options for blocks above, except that the pushed class reference is added to the current context's class reference stack (as opposed to the block's class reference stack), and the pushed class is potentially eligible to be a constant base and class variable base
 - Binding context - the complete current context (including e.g. context required for `super`) can be encapsulated in a Binding object through API, and then a string can be evaluated in the the context associated with the Binding object.
  - Note that after the string is compiled (but before its evaluated), the dynamic variable context of the String will be added on to the dynamic variable context stack in the Binding object. Therefore, any local variables defined by the String will be captured in the Binding object's closure for potential use elsewhere, before the String is evaluated.
 
@@ -167,29 +167,38 @@ Returns the return value of the evaluated string.
 
 ***
 
-    BasicObject#instance_eval
+    BasicObject#instance_eval <string>, [ <filename> ], [ <lineno> ]
+    BasicObject#instance_eval { <block> }
 
-rb_obj_instance_eval
+The `<string>` or `<block>` is evaluated with modified `self` and class reference stack - the string's `self` will be the object that `eval` was invoked on, and the object's singleton class (or `nil` if the object is immediate) will be pushed onto the block's (in the `<block>` case) or calling context's (in the `<string>` case) class reference stack.
 
-***
+In the `<block>` form, the pushed class reference is not eligible to be a constant base or class variable base. The block is invoked with a single argument, whose value is the same as `self`.
 
-    Module#module_eval
-    Module#class_eval
+If `<filename>` or `<lineno>` is provided, these will be taken as the source location of the string.
 
-rb_mod_module_eval
-
-***
-
-    BasicObject#instance_exec
-
-rb_obj_instance_exec
+Returns the return value of the evaluated string.
 
 ***
 
-    Module#module_exec
-    Module#class_exec
+    Module#module_eval <string>, [ <filename> ], [ <lineno> ]
+    Module#module_eval { <block> }
+    Module#class_eval <string>, [ <filename> ], [ <lineno> ]
+    Module#class_eval { <block> }
 
-rb_mod_module_exec
+These are the same as `BasicObject#instance_eval` except that `self` is pushed onto the class reference stack, instead of `self`'s singleton class.
+
+***
+
+    BasicObject#instance_exec [ <args> ] { <block> }
+
+This is the same as `BasicObject#instance_eval` evaluating `<block>` except that the arguments to the block will be the arguments to `instance_exec`.
+
+***
+
+    Module#module_exec [ <args> ] { <block> }
+    Module#class_exec [ <args> ] { <block> }
+
+These are the same as `BasicObject#instance_exec` except that `self` is pushed onto the class reference stack, instead of `self`'s singleton class.
 
 ***
 
@@ -201,7 +210,5 @@ Module method	Kernel	binding		rb_f_binding
 Method	Binding	clone		binding_clone
 Method	Binding	dup		binding_dup
 Method	Binding	eval		bind_eval
-
-
 
 Constant	Object	TOPLEVEL_BINDING		Binding of the top level scope
