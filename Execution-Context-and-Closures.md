@@ -202,13 +202,57 @@ These are the same as `BasicObject#instance_exec` except that `self` is pushed o
 
 ***
 
-Class	Binding	Object	Object	
-Singleton undef	Binding	#alloc		
-Singleton undef	Binding	new		
-Method	Proc	binding		proc_binding
-Module method	Kernel	binding		rb_f_binding
-Method	Binding	clone		binding_clone
-Method	Binding	dup		binding_dup
-Method	Binding	eval		bind_eval
+    class Binding < Object
+    undef Binding::<alloc>		
+    undef Binding::new
 
-Constant	Object	TOPLEVEL_BINDING		Binding of the top level scope
+A Binding object encapsulates the complete execution context at the point of its creation, including a closure over local variables in scope, and allows you to compile and evaluate a String as Ruby code in the Binding's context.
+
+A Binding object can only be created through dedicated APIs.
+
+***
+	
+    Kernel::binding
+    private Kernel#binding
+
+Returns a Binding object encapsulating the calling context.
+
+***
+
+    Proc#binding
+
+Returns a Binding object encapsulating the context and closure associated with the block inside the Proc.
+
+***
+
+    Binding#dup
+
+Creates and returns a new instance of Binding (irrespective of the original object's class) with the same context and closure.
+
+This override does not implement any of the other usual dup functions such as copying tainted/untrusted flags, instance variables, finalizers and invoking `initialize_dup`.
+
+***
+
+    Binding#clone
+
+Creates and returns a new instance of the class of the original object with the same context and closure.
+
+Similar to `Kernel#clone`, this also copies over tainted/untrusted/frozen flags, instance variables, and clones the singleton class if present. However, it doesn't copy finalizers or invoke `initialize_clone`.
+
+***
+
+    Binding#eval <string>, [ <filename> ], [ <lineno> ]
+
+Equivalent to default implementation of `Kernel::eval` invoked with the same arguments and the Binding object.
+
+***
+
+    Object::TOPLEVEL_BINDING
+
+This constant is the Binding object for the context of the top-level code inside the main sourcefile.
+
+It is assigned a Binding object before any Ruby code is compiled or run, which has the properties associated with the main sourcefile's top context (i.e. it has the `self` object, its class reference stack contains `Object`, it has no local variables yet). The main sourcefile is evaluated in this Binding's context as though through a call to `Binding#eval`, including that once the main sourcefile is compiled, its dynamic variable context will be added to the Binding object.
+
+This binding can therefore be used to evaluate Ruby code that:
+- Accesses or modifies local variables in the main sourcefile's top context - this can be done before (e.g. through requiring libraries on the command line), during and after the execution of the main sourcefile
+- Accesses the main sourcefile's `self` object
