@@ -256,3 +256,47 @@ It is assigned a Binding object before any Ruby code is compiled or run, which h
 This binding can therefore be used to evaluate Ruby code that:
 - Accesses or modifies local variables in the main sourcefile's top context - this can be done before (e.g. through requiring libraries on the command line), during and after the execution of the main sourcefile
 - Accesses the main sourcefile's `self` object
+
+# Context API
+
+The following methods provide information about the current execution context.
+
+***
+
+    Kernel::__method__
+    private Kernel#__method__
+    Kernel::__callee__
+    private Kernel#__callee__
+
+Returns the method name, in symbol form, of the method that the calling context's code belongs to (i.e. the method whose code invoked `__method__` or `__callee__`). If the calling context is a block, it's the method where the block was defined (not where it was invoked). If the calling context's code is not in a method, it returns `nil`.
+
+The name returned is the name of the original method in which the code was defined, i.e. it is irrespective of any aliasing, undefining or removing of methods that happened subsequently to the original method being defined.
+
+***
+
+    Kernel::block_given?
+    private Kernel#block_given?
+    Kernel::iterator?
+    private Kernel#iterator?
+
+Returns `true` if the calling context has a block passed in that it can yield to (i.e. a block exists in its local variable context), otherwise false.
+
+***
+
+    Kernel::local_variables
+    private Kernel#local_variables
+
+Returns an array of symbols representing the local variables in scope in the calling context.
+
+***
+
+    Module::nesting
+
+Returns an array of modules present in the class reference stack, from inner to outer, excluding any `nil`s and classes ineligible to be a constant base (i.e. those pushed on by invoking a block with a modified class reference stack), and excluding the top-level Object entry.
+
+***
+
+    Kernel::caller [ <levels> ]
+    private Kernel#caller [ <levels> ]
+
+Returns a backtrace starting from `<levels>` steps above the calling context. `<levels>` defaults to 1. The backtrace is an array of strings describing the file name, line number and block of code for each frame on the stack.
