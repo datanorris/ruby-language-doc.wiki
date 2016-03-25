@@ -85,7 +85,7 @@ It is worth knowing that internally, to the Ruby C API, global variables are not
 Once global variables have been created, they can't be removed except by redefining them as an alias of another global variable.
 
 ## Global variable tracing
-You can "trace" changes to global variables by using the `trace_var` method, providing callback code (a string, block or Proc) to be invoked whenever the global variable is changed. Multiple trace callbacks can be set, and they'll all be invoked when the global variable is changed, in the reverse of the order that they were set.
+You can "trace" changes to global variables by using the `trace_var` method, providing callback code (a string, block, Proc or similar object) to be invoked whenever the global variable is changed. Multiple trace callbacks can be set, and they'll all be invoked when the global variable is changed, in the reverse of the order that they were set.
 
 While a global variable's trace callbacks are in the process of being executed:
 - If the global variable is changed again, trace callbacks are not reinvoked
@@ -297,17 +297,30 @@ Returns an array of defined global variable names in Symbol form, in addition to
 
 ***
 
-    Kernel::trace_var
-    private Kernel#trace_var
+    Kernel::trace_var <var> { <block> }
+    Kernel::trace_var <var>, <code>
+    Kernel::trace_var <var>, nil
+    private Kernel#trace_var <var> { <block> }
+    private Kernel#trace_var <var>, <code>
+    private Kernel#trace_var <var>, nil
 
-rb_f_trace_var
+Adds a trace to the global variable specified (in String or Symbol form) in `<var>`. The trace code is provided as one of these options:
+ - an object on which can be invoked `.call()` (e.g. a Proc or Method), with a single argument which is the new value of the global variable
+ - a block, which will be converted to a Proc
+ - a String, which will be evaluated in the context in which the global variable was set, with `self` modified to be the `self` object of the main sourcefile's top context
+
+If the argument is `nil`, all traces will be removed from the global variable.
+
+Returns `nil`.
 
 ***
 
-    Kernel::untrace_var
-    private Kernel#untrace_var
+    Kernel::untrace_var <var>, [ <code> ]
+    private Kernel#untrace_var <var>, [ <code> ]
 
-rb_f_untrace_var
+Removes a trace on the global variable specified (in String or Symbol form) in `<var>`. The trace code removed is the first located code object (starting from the most recently added trace) which is the same object as `<code>`. If `<code>` is not provided or is `nil`, removes all traces.
+
+Returns an array of trace code objects that were removed, or `nil` if none were removed.
 
 # Constant API
 
