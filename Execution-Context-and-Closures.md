@@ -92,9 +92,9 @@ Self is defined by the following structures
 
 All code contained within a `def`, `class` or `module` statement shares the same `self` (for a single invocation of said code, at least), except for nested `def`, `class` or `module` statements.
 
-Code in the top context all shares a single common object for `self`, maintained by Ruby internally. The object is an instance of Object with an override of the "to_s" method in its singleton class.
+Code in the top context of all source files (excluding those loaded with the "wrap=true" option) all shares a single common object for `self`, maintained by Ruby internally. The object is an instance of Object, with certain methods defined  in its singleton class (e.g. `public`).
 
-If a source file is loaded with the "wrap=true" option, the top context of that source file is a clone (at the time of loading) of the VM-global top self object, rather than the object itself.
+If a source file is loaded with the "wrap=true" option, the top context of that source file is a clone (at the time of loading) of the initial top self object.
 
 The self object is the target for:
 - Method calls which have not specified a target
