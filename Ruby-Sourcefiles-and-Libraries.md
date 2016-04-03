@@ -18,27 +18,43 @@ Ruby resolves load file names very similarly to the way that command-line comman
 
 There exists a Ruby "load path" which is a list of filesystem directories to be potentially searched when loading a file. The load path is defined in various ways when the Ruby environment is started up (e.g. via hard-coded paths, command-line switches and environment variables). There exist no core APIs to modify a load path during Ruby execution, although a library extension could provide such features.
 
-Load file names (and, for that matter, load path names) may be absolute or relative filesystem paths as supported by the underlying operating system, including UNC paths and NTFS streams in Windows environments. The "standard" resolution procedure for load file names is as follows:
-- If the file name is an absolute path, it resolves directly
+Load file names (and, for that matter, load path names) may be absolute or relative filesystem paths as supported by the underlying operating system, including UNC paths and NTFS streams in Windows environments. Ruby also supports expanding "~" or "~name", if it's the first path element, into the current user's or named user's home directory.
+
+The "standard" resolution procedure for load file names is as follows:
+- If the file name is an absolute path (or home directory relative path), it resolves directly
 - Otherwise, if it is explicitly relative to the current working directory (i.e. its first path element is "." or ".."), it is resolved against the current working directory
 - Otherwise, resolution is attempted against each load path in turn until an openable file is found.
 
 If load path names are relative (even explicitly), they are resolved against the current working directory.
 
-Some APIs (e.g. `require`) permit you to leave the file extension off the load file name, and they will search for matching files with ".rb" (by preference) or ".dll"/".so" extensions.
+The require APIs permit you to specify load file names with no file extension, and they will search for matching files with ".rb" (by preference) or ".dll"/".so" extensions.
 
 There exist the usual complications on Windows - relative paths specifying a drive letter (e.g. `D:file.rb`) are relative the current working directory on that drive or potentially load paths on that drive, and relative paths beginning with a "\" or "/" are relative to the current working drive or a load path's drive or UNC share.
 
 On Windows environments, paths may use "/" interchangeably with "\", and load file names ending in ".so" will also search for ".dll" files. Therefore, it is recommended to use "/" and ".so" rather than "\" and ".dll" for portability with non-Windows platforms.
 
-Some APIs (e.g. `require_relative`) can resolve a load file name relative to the location of the currently executing Ruby sourcefile.
+There is a `require_relative` API method which is a wrapper around normal require functionality - it resolves a relative load file name against the location of the currently executing Ruby sourcefile before requiring it.
 
 # Executing Ruby sourcefiles
 
 When a Ruby sourcefile is loaded (other than the main sourcefile) its execution context is similar to that of the main sourcefile, except that it has its own local variable context. A sourcefile can also be loaded with a "wrap=true" option which modifies its `self` and class reference stack. See the Execution Context section for details.
 
-# Require
-- Canonicalizing
+When a load API method is called to load a file, it will wait until the file completes executing before it returns.
+
+# Require mechanism
+
+Ruby maintains an Array of files that have been require'd, which can be accessed via `$LOADED_FEATURES`. With a couple of Ruby-internal exceptions, they are absolute paths to the loaded files. It also maintains an internal list of files currently in the process of loading.
+
+When a file is require'd, Ruby will determine whether the file is loaded, loading or not previously require'd with the following steps, stopping on the first successful match:
+- Search the loaded and loading lists for the load file name as-is, or with file extensions added if the load file name doesn't have on
+- Locate the file in the filesystem with the resolution procedure above (including adding file extensions), producing an absolute path to the file
+- Take certain steps to canonicalize the path:
+ - On Windows, convert "\" to "/"
+ - Remove excess path separators, and "." and ".." path elements
+ - On Windows, convert the file name to it's proper long file name and remove any reference to the ":$DATA" stream attribute
+- Search the loaded and loading lists again for the absolute path
+
+
 - Locking
 
 # Ruby C API extensions
