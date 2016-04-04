@@ -46,7 +46,8 @@ When a load API method is called to load a file, it will wait until the file com
 Ruby maintains an Array of files that have been require'd, which can be accessed via `$LOADED_FEATURES`. With a couple of Ruby-internal exceptions, they are absolute paths to the loaded files. It also maintains an internal list of files currently in the process of loading.
 
 When a file is require'd, Ruby will determine whether the file is loaded, loading or not previously require'd with the following steps, stopping on the first successful match:
-- Search the loaded and loading lists for the load file name as-is, or with file extensions added if the load file name doesn't have on
+- Search the loaded and loading lists for the load file name as-is, or with file extensions added if the load file name doesn't have one
+- Search the loaded and loading lists for the load file name appended to each of the load paths, possibly with file extensions added if the load file name doesn't have one
 - Locate the file in the filesystem with the resolution procedure above (including adding file extensions), producing an absolute path to the file
 - Take certain steps to canonicalize the path:
  - On Windows, convert "\" to "/"
@@ -54,12 +55,32 @@ When a file is require'd, Ruby will determine whether the file is loaded, loadin
  - On Windows, convert the file name to it's proper long file name and remove any reference to the ":$DATA" stream attribute
 - Search the loaded and loading lists again for the absolute path
 
+In general, require APIs will return `true` if the file was successfully loaded, or `false` if it was not loaded because it had already been loaded or is currently in the process of loading. Specifically:
+- If the load file has been loaded, it returns `false`
+- If the load file has not been previously require'd, it loads the file
+- If the load file is currently in the process of loading:
+ - If it's being loaded by the current Ruby thread, it returns `false`
+ - If it's being loaded by another Ruby thread, the current thread will wait for the other to complete the load (either successfully or unsuccessfully). After waiting, if the file has been loaded it returns `false`, otherwise (if the other thread was unsuccessful) it loads the file.
 
-- Locking
+When a require API loads a file, it:
+- Adds the file to the loading list
+- Loads and executes the file
+ - If an exception was thrown during this process, the load is considered unsuccessful. The file is removed from the loading list and the exception is propagated - it is not added to the loaded list
+- Removes the file from the loading list and adds it to the loaded list
+- Returns `true`
 
-# Ruby C API extensions
-- require RB
-- require SO
-
-API
+# Load API
 - to_path()
+
+Method	InstructionSequence	eval		iseq_eval
+Singleton method	InstructionSequence	compile		iseq_s_compile
+Singleton method	InstructionSequence	new		iseq_s_compile
+Singleton method	InstructionSequence	compile_file		iseq_s_compile_file
+Virtual global	0	$:		load_path_getter
+Alias global	$:	$-I		
+Alias global	$:	$LOAD_PATH		
+Virtual global	0	$\		get_loaded_features
+Virtual global	0	$LOADED_FEATURES		get_loaded_features
+Module method	Kernel	load		rb_f_load
+Module method	Kernel	require		rb_f_require
+Module method	Kernel	require_relative		rb_f_require_relative
