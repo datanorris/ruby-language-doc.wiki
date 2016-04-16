@@ -147,18 +147,16 @@ Similar to methods, if a constant is marked private, it can't be referenced by a
 All constants are created as public, but they can be set to private afterwards.
 
 ## Autoloading
-Autoloading is a feature whereby Ruby can be instructed that if something tries to get the value of a some particular constant which doesn't exist, on some particular class/module, Ruby is to load and run some particular file (either a Ruby source file or a Ruby C extension) in the expectation that this file will set the value of the constant.
+Autoloading is a feature whereby Ruby can be instructed that if something tries to get the value of a some particular constant which doesn't exist, on some particular class/module, Ruby is to load and run some particular file (either a Ruby source file or a Ruby C extension) in the expectation that this file will set the value of the constant. The file is loaded via the "require" API functionality (see Ruby Sourcefiles and Libraries).
 
 When a constant resolving algorithm locates on some class/module an eligible constant which doesn't currently exist, but is marked for autoloading, the following will happen:
 - It will determine that the constant in fact doesn't exist on this class, and continue searching, if:
- - The associated file was already loaded successfully, according to C APIs associated with `require` and `$LOADED_FEATURES` (i.e. the file did not raise up an exception while loading) - if the file was loaded successfully, and the constant still doesn't exist, the autoload obviously didn't succeed in assigning the constant
- - The associated file is currently in the process of being loaded, and the code which has attempted to access the constant is in the same Ruby sourcefile as the one being loaded - so the file has a circular reference to the constant it is meant to be creating
-- Otherwise, it will attempt to load the file via the C API equivalent of the `require` method. Note that this means if the file is already in the process of being loaded (e.g. on another thread), it will wait for the file to complete loading before proceeding
-- It will then check again to see if the constant now exists. If it still doesn't exist (and is still therefore marked for autoloading), it will give up and continue searching for the constant elsewhere
+ - The associated file was already require'd successfully - if so, and the constant still doesn't exist, the autoload obviously didn't succeed in assigning the constant
+ - The associated file is the currently running Ruby sourcefile, or is currently in the process of being require'd by the current Ruby thread - so the file has a circular reference to the constant it is meant to be creating, or more generally, there is a mutually circular set of autoloads and requires with another file
+- Otherwise, it will attempt to load the file via the default implementation of the `require` method. Note that this means if the file is already in the process of being loaded on another thread, it will wait for the file to complete loading before proceeding
+- It will then check again to see if the constant now exists. If it still doesn't exist (and potentially is still marked for autoloading), it will give up and continue searching for the constant elsewhere
 
 Once an autoload flag has been set, it is only removed if the constant is assigned to, or the constant is removed (via API).
-
-TODO - clarify this
 
 ## The const_missing method
 Similar to `method_missing`, constant gets, if they can't be resolved directly (including via autoloading), will invoke the `const_missing` method on the target class. `const_missing` is provided 1 argument, which is the constant's name in symbol form, and is expected to return the constant's value.
@@ -383,3 +381,34 @@ Make a list of constants (represented in String or Symbol form) defined on `self
     Module#private_constant <name>+
 
 Make a list of constants (represented in String or Symbol form) defined on `self` private. Returns `self`.
+
+# Autoload API
+The file to be loaded can be specified as a String path or as any object with a `to_path` method, which will be invoked and expected to return a String specifying the file's path.
+
+***
+
+    Module#autoload <constant>, <file>
+
+Registers that `<constant>` (represented in String or Symbol form) on `self` is to be autoloaded when accessed, by requiring `<file>`. If `<constant>` already exists on `<self>`, does nothing.
+
+Returns nil.
+
+***
+
+    Module#autoload? <constant>
+
+Queries whether `<constant>` (represented in String or Symbol form) is marked for autoloading, and the associated file has not yet been loaded or is currently in the process of being loaded, on `self` or one of its superclasses. Returns the file path to be loaded if such a constant is found, otherwise `nil`.
+
+***
+
+    Kernel::autoload <constant>, <file>
+    private Kernel#autoload <constant>, <file>
+
+Invokes `Module#autoload` on the first superclass of the class base context class that is neither a singleton or an included module. Raises an exception if the class base context class is `nil`.
+
+***
+
+    Kernel::autoload? <constant>
+    private Kernel#autoload? <constant>
+
+Invokes `Module#autoload?` on the class base context class. Returns `nil` if the class base context class is `nil`.
