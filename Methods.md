@@ -418,10 +418,10 @@ Here is the precise logic by which method calls are processed:
     - otherwise, the block formal argument will be set to nil
 - The method is invoked
 
-# A note on altering methods on core classes
-Because all methods in Ruby can be altered at runtime, including methods on core classes, you may wonder what effect such altering may have on the internal workings of Ruby - to what extent can the behaviour of the language be modified by altering methods on core classes?
+# A note on altering/overriding methods on core classes
+All methods in Ruby can be altered at runtime, including methods on core classes. Also, core classes can be subclassed, and core methods can be overridden in subclasses and singleton classes. You may wonder what effect such altering/overriding may have on the internal workings of Ruby - to what extent can the behaviour of the language be modified by altering/overriding methods on core classes?
 
-With some explicit exceptions, in Ruby's internal C code (i.e. the Ruby engine components or the implementation of the core classes) if it needs to do something with a Ruby core class, it does not invoke Ruby methods, rather it directly invokes C functions in the core class's C API. These C functions are typically the default implementation of the Ruby methods, or they may simply be unavailable to Ruby code. Therefore, unless explicitly designed to invoke Ruby methods, Ruby's internal workings will not honour alterations to core class methods.
+With some explicit exceptions, in Ruby's internal C code (i.e. the Ruby engine components or the implementation of the core classes) if it needs to do something with a Ruby core class, it does not invoke Ruby methods, rather it directly invokes C functions in the core class's C API. These C functions are typically the default implementation of the Ruby methods, or they may simply be unavailable to Ruby code. Therefore, unless explicitly designed to invoke Ruby methods, Ruby's internal workings will not honour alterations/overrides to core class methods.
 
 For example, you can alter the `Array.new` method for different behaviour when `Array.new` is called in Ruby code. However, when Ruby code contains an array literal such as `[1, 2]`, Ruby will create this array without reference to the `Array.new` method, or any other Ruby method - the behaviour of array literals can't be altered. Similarly, if you then call the "Hash.to_a" method on a Hash object to convert it to an array (assuming you have not altered `Hash.to_a`), it will create an array without reference to any Ruby methods.
 
