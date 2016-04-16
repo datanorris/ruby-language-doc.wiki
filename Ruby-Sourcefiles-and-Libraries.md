@@ -48,9 +48,10 @@ When a load API method is called to load a file, it will wait until the file com
 Ruby maintains an Array of files that have been require'd, which can be accessed via `$LOADED_FEATURES`. With a couple of Ruby-internal exceptions, they are absolute paths to the loaded files. It also maintains an internal list of files currently in the process of loading.
 
 When a file is require'd, Ruby will determine whether the file is loaded, loading or not previously require'd with the following steps, stopping on the first successful match:
-- Search the loaded and loading lists for the load file name as-is, or with file extensions added if the load file name doesn't have one
-- Search the loaded and loading lists for the load file name appended to each of the load paths, possibly with file extensions added if the load file name doesn't have one
-- Locate the file in the filesystem with the resolution procedure above (including adding file extensions), producing an absolute path to the file
+- Search the loaded list for the load file name as-is, or with file extensions added if the load file name doesn't have one
+- Search the loaded liss for the load file name appended to each of the load paths, possibly with file extensions added if the load file name doesn't have one
+- Repeat the above 2 steps for the loading (as opposed to loaded) list
+- Locate the file in the filesystem with the resolution procedure above, producing an absolute path to the file. If the file does not have a file extension, or its extension is ".so" or ".o", try finding the file with both ".so" and ".dll" file extensions.
 - Take certain steps to canonicalize the path:
  - On Windows, convert "\" to "/"
  - Remove excess path separators, and "." and ".." path elements
@@ -72,17 +73,50 @@ When a require API loads a file, it:
 - Returns `true`
 
 # Load API
-- to_path()
+The file to be loaded can be specified as a String path or as any object with a `to_path` method, which will be invoked and expected to return a String specifying the file's path.
 
-Method	InstructionSequence	eval		iseq_eval
-Singleton method	InstructionSequence	compile		iseq_s_compile
-Singleton method	InstructionSequence	new		iseq_s_compile
-Singleton method	InstructionSequence	compile_file		iseq_s_compile_file
-Virtual global	0	$:		load_path_getter
-Alias global	$:	$-I		
-Alias global	$:	$LOAD_PATH		
-Virtual global	0	$\		get_loaded_features
-Virtual global	0	$LOADED_FEATURES		get_loaded_features
-Module method	Kernel	load		rb_f_load
-Module method	Kernel	require		rb_f_require
-Module method	Kernel	require_relative		rb_f_require_relative
+---
+
+    Kernel::load <file> [, <wrap> ]
+    private Kernel#load <file> [, <wrap> ]
+
+Locates and loads the specified `<file>`, using the standard resolution procedure described above. If the file is not found, it attempts to locate the path directly (i.e. resolving against the current working directory). If the file is still not found, throws an exception.
+
+If `<wrap>` is provided and is truthy, will load the file with the "wrap=true" option.
+
+Returns `true`.
+
+---
+
+    Kernel::require <file>
+    private Kernel#require <file>
+
+Requires `<file>` and returns `true` or `false` as described above.
+
+---
+
+    Kernel::require_relative <file>
+    private Kernel#require_relative <file>
+
+Converts `<file>` into a path resolved against the location of the currently executing Ruby sourcefile, then requires it and returns `true` or `false` as described above.
+
+---
+
+    $:		
+    alias $: $-I		
+    alias $: $LOAD_PATH
+
+An array of strings representing the load path.
+
+---
+
+    $\
+    $LOADED_FEATURES
+
+An array of strings representing the files which have been require'd.
+
+---
+
+    InstructionSequence#eval
+
+Evaluates the Ruby code represented by the `InstructionSequence` object in the same context as would be used for a loaded file (without the wrap=true option), instead of the context normally used for `eval` functions.
