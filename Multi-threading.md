@@ -24,6 +24,13 @@ At these points the thread can
 
 Ruby Threads have these properties because their underlying implementation is with native OS threads which acquire a mutex-like object called the Global VM Lock (GVL) before they do any work (so only one Thread runs at a time), and which voluntarily release the GVL when their timeslice is expired at certain code points, when application code directs them to, or when they enter into a blocking operation.
 
+Interrupts (wakeup, signal, throw exception)
+Deadlocks
+Killing
+Blocking and wakeup, wakeup atomicity
+Main thread
+Yield scenarios & yield atomicity
+
 # Fibers
 
 # Continuations
