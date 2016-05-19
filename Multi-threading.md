@@ -9,6 +9,25 @@ Ruby's Threads are its richest form of multithreading, and work as follows:
 
 In the underlying implementation, these properties are achieved because each Ruby thread is a native OS thread, but they all compete to acquire a global mutex-like object called the Global VM Lock (GVL) before they do any work (so only one Thread runs at a time), and then release the lock under certain circumstances to voluntarily yield control to another Thread.
 
+## Thread lifecycle
+
+A thread has a *program* which it begins executing when the thread is created, and when the program is completed the thread exits. A Ruby program always has at least 1 thread, which is the *main thread*, and its program is the main sourcefile. Other threads are created by application code with a designated block or Proc as their program.
+
+For non-main threads, their block or Proc runs in a slightly altered execution context. For the purposes of the new thread it is allocated a new special variables region in its local variable context, but the closure on the other local variables is preserved.
+
+When a thread other than the main thread completes, its completion status is made available to other application code:
+- If the thread completes normally, the value of its program's statement block is available (through `Thread.value`)
+- If the thread completes by raising an exception out of its program, any other thread that joins on it will have the exception raised out of the join method
+- If the thread completes by raising an exception out of its program, for some types of exceptions the exception will also be thrown on the main thread (to be raised at the next interrupt point):
+ - If the exception is a `SystemExit` exception
+ - If the thread's or vm's *abort on exception* parameter is set
+ - If the exception is a *fatal* exception, which is a special type of exception only raised internally by Ruby
+- Control transfer instructions??
+
+When the main thread completes (either normally or by throwing an exception), Ruby will begin exit processing, even if other threads are still running.
+
+The main thread has another special property - signal handlers are always invoked on the main thread.
+
 ## Thread interrupt points
 
 At frequent points in the execution of a Ruby thread, there will be an **interrupt point** in which the Thread can perform some out-of-band actions:
@@ -16,6 +35,7 @@ At frequent points in the execution of a Ruby thread, there will be an **interru
 - If the thread has been instructed to raise an exception (e.g. by another thread), it will do so
 - If the thread has been killed, it will begin its kill processing
 - If the thread is the **main thread**, it will run any signal handlers that are pending
+- If the thread has been instructed to run finalizers, it will do so
 
 **Interrupt points** occur at the following points:
 - Method calls - either immediately before (ruby methods) or after (C methods) all method calls, although the Ruby VM will by default optimize away many method calls unless they are overridden (such as arithmetic operators on numeric values)
@@ -55,24 +75,17 @@ Depending on the type of block, a thread can be woken up from it by:
  - For most (all?) block types, by issuing a wakeup instruction to the thread (e.g. Thread.wakeup)
  - When the main thread is in a block, it will be woken up to run a signal handler if one is pending, however if it's a Thread join, sleep, or Mutex lock it will resume the blocking operation afterwards
 
-## Main thread
+## Thread kill
 
-When a Ruby program begins it has one thread, called the "main" thread. This thread has a couple of special properties:
-- Signal handlers are always invoked on the main thread
-- When the main thread completes, the whole Ruby program will exit
-- If a thread other than the main thread throws an exception, by default the exception will be propagated to the main thread
+A thread can be killed by application code. A killed thread will notice it has been killed at its next interrupt point, execute any *ensure* clauses that are applicable, and exit. Effectively, when at the interrupt point it raises a special type of exception that cannot be caught.
 
-Killing
-Deadlocks
-Thread and System Exit
+
+## Deadlocks
+
+
+
 Signals
-Interrupt points (wakeup, signal, throw exception)
-- run signal handlers (if main thread)
 - run finalizers (if a gc running on this thread requested it)
-- throw a passed-in exception or kill signal
-- wake from sleep/join
-
-
 
 # Fibers
 
