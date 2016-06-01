@@ -38,13 +38,14 @@ At frequent points in the execution of a Ruby thread, there will be an **interru
 - If the thread has been instructed to run finalizers, it will do so
 
 **Interrupt points** occur at the following points:
-- Method calls - either immediately before (ruby methods) or after (C methods) all method calls, although the Ruby VM will by default optimize away many method calls unless they are overridden (such as arithmetic operators on numeric values)
+- Method calls - either immediately before (ruby methods) or after (C methods) all method calls, although the Ruby VM will by default optimize away some fundamental method calls unless they are overridden (such as arithmetic operators on numeric values)
 - Ruby method exits
-- Jump instructions - when the Thread is required to jump to a different part of its bytecode e.g. due to a conditional or loop or control transfer expressions
-- Control transfer expressions
-- After a fiber switch (to throw any exception from dead fiber)
-- Before (except sleep) and after blocking
-- Some random rb_thread_check_ints() incl. jumps and repeats in regex
+- Jump instructions (jump, branchif, branchunless) - when the Thread is required to jump to a different part of its bytecode e.g. due to a conditional or loop or control transfer expressions
+- Control transfer expressions (throw insn)
+- onceinlinecache
+- After a fiber yield
+- Before and after blocking, and if woken up from blocking
+- Some random rb_thread_check_ints() incl. jumps and repeats in regex, before c method call with overridden visibility
 - After voluntary yield & reclaim (rb_thread_schedule())
 
 , but to be slightly coarse-grained in terms of at which points of code a Thread may consider yielding. (this design is probably intended to be resilient against typical race condition scenarios).
@@ -70,25 +71,62 @@ A thread can influence the behaviour of other threads by:
 - Killing another thread - the target thread will begin kill processing at its next interrupt point
 - Waking another thread from a block
 
-Depending on the type of block, a thread can be woken up from it by:
- - For most (all?) block types, by raising an exception on the thread or killing the thread
- - For most (all?) block types, by issuing a wakeup instruction to the thread (e.g. Thread.wakeup)
- - When the main thread is in a block, it will be woken up to run a signal handler if one is pending, however if it's a Thread join, sleep, or Mutex lock it will resume the blocking operation afterwards
+A thread can be woken up from a blocking operation by:
+ - Raising an exception on the thread or killing the thread
+ - Issuing a wakeup instruction to the thread (e.g. Thread.wakeup) - for sleep and Thread join. File descriptor I/O blocks and Mutex locks will not be woken up by this instruction.
+ - When the main thread is in a blocking operation, it will be woken up to run a signal handler if one is pending, however if the signal handler completes without throwing an exception, it will resume the blocking operation
 
 ## Thread kill
 
 A thread can be killed by application code. A killed thread will notice it has been killed at its next interrupt point, execute any *ensure* clauses that are applicable, and exit. Effectively, when at the interrupt point it raises a special type of exception that cannot be caught.
 
+The main thread can't be killed - rather, if application code issues a kill instruction on the main thread it executes the default implementation of `Kernel.exit(0)`.
 
-## Deadlocks
+## Thread deadlocks
 
+A deadlock occurs when all threads enter certain eligible blocking calls which wait for other threads to do something, but because all threads are blocked, none of the threads will ever achieve the conditions for unblock (short of an OS signal being sent to the Ruby program). Eligible calls include:
+- Thread joins
+- Mutex locks
+- Certain unlimited-time sleep calls (e.g. `Thread.stop` but not `Kernel.sleep`)
 
-
-Signals
-- run finalizers (if a gc running on this thread requested it)
+If all living threads enter such blocking states, Ruby will detect it and raise a deadlock detected exception, whose class is an anonymous subclass of Exception.
 
 # Fibers
 
+Ruby's Fibers work as follows:
+- Similar to Threads, they implement cooperative multi-threading, however the application code controls if and when the running fiber will yield to another fiber
+- Fibers are associated with a specific thread. Each thread has at least one fiber, and fibers can't yield to fibers on different threads.
+- If a fiber invokes a blocking call, the whole thread will be blocked i.e. other fibers in the thread won't be yielded to just because one fiber blocks
+- There are 2 main styles of Fiber use supported:
+ - Subroutine style - fibers are used like a subroutine that executes successive portions of its code each time it is invoked. A sub-fiber is invoked (either by being created or being yielded to) with arguments. The sub-fiber resumes execution, does some work (possibly including invoking other sub-fibers) and at some point returns a value, yielding to its calling fiber. Note that reentrant invocations of fibers are not supported.
+ - Coroutine style - fibers are used for application-controlled cooperative multi-threading. Fibers yield to each other, with arguments, and the invoked fiber resumes execution from where it previously left off. There is no hierarchy of calling and called fibers, there are no restrictions on which fibers can yield to which within the same thread, and there is no need for a "return" instruction to yield to a calling fiber. This mode of fiber use is only enabled if the "fiber" extension library is loaded (i.e. run `require 'fiber'`)
+
+In the underlying implementation, Ruby fibers typically are represented by OS fiber facilities, however if OS facilities are not available, Ruby will implement fibers using a system of setjmp/longjmps and stack saves and restores.
+
+## Fiber lifecycle
+
+Similar to threads, a fiber has a *program* which it begins executing when the fiber is created, and when the program is completed the fiber exits. A thread always has at least 1 fiber, which is the *root fiber*, and its program is the thread's program. Other fibers are created by application code with a designated block or Proc as their program.
+
+For non-root fibers, their block or Proc runs in a slightly altered execution context, similar to how non-main threads are run. For the purposes of the new fiber it is allocated a new special variables region in its local variable context, but the closure on the other local variables is preserved.
+
+When a fiber other than the root fiber completes normally, it will yield to either its calling fiber (if it exists) or the root fiber, passing 1 argument which is the value of the fiber's program's statement block. If the fiber completes with an exception, it will yield the same way but immediately raise the exception on the yielded-to fiber.
+
+When the root fiber completes (either normally or by throwing an exception), the thread completes.
+
+## Fiber-local storage
+
+Ruby provides a thread-local storage facility which is in fact fiber-local storage.
+
 # Continuations
+
+Continuations provide functionality similar to an exceptionally powerful goto statement. A continuation is like the label in the goto statement idiom - it is an object containing a saved snapshot of the execution state of a fiber. It can be used as follows:
+- The continuation can be restored at any point during the execution of its fiber - the current execution state of the fiber will be discarded, and execution will resume from the point after the continuation was saved
+- When a continuation is created, some code can be specified that will be run after the continuation is created, but not after the continuation is restored (by passing a block to the continuation creation function)
+
+This is similar to the setjmp/longjmp facility on many OSes, except that this facility is restricted to restoring to a point that is "up the stack", whereas continuations can be used to restore to any point, including points with a totally different stack. Ruby implements continuations with a combination of setjmp/longjmp calls and stack saves/restores.
+
+## Continuation closure
+
+Continuations form a closure on every local and dynamic variable in the fiber at the time that the continuation was created. That means that all code in the fiber will see the same local/dynamic variables before as after a continuation restore, variable values are preserved across continuation restores, and therefore updates to any local/dynamic variables in the fiber are visible across continuation restores.
 
 # Mutexes
