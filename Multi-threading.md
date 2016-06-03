@@ -38,7 +38,7 @@ At frequent points in the execution of a Ruby thread, there will be an **interru
 - If the thread has been instructed to run finalizers, it will do so
 
 **Interrupt points** occur at the following points:
-- Method calls - either immediately before (ruby methods) or after (C methods) all method calls, although the Ruby VM will by default optimize away some fundamental method calls unless they are overridden (such as arithmetic operators on numeric values)
+- After method calls - although the Ruby VM will by default optimize away some fundamental method calls unless they are overridden (such as arithmetic operators on numeric values)
 - Ruby method exits
 - Jump instructions (jump, branchif, branchunless) - when the Thread is required to jump to a different part of its bytecode e.g. due to a conditional or loop or control transfer expressions
 - Control transfer expressions (throw insn)
