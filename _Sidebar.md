@@ -11,4 +11,4 @@ Ruby Elements
 
 [[Syntax Grammar]]  
 [[Ruby Sourcefiles and Libraries]]  
-[[Multi threading]]
+[[Multi Threading]]
