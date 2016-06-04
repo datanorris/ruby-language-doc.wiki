@@ -30,25 +30,19 @@ The main thread has another special property - signal handlers are always invoke
 
 ## Thread interrupt points
 
-At frequent points in the execution of a Ruby thread, there will be an **interrupt point** in which the Thread can perform some out-of-band actions:
+At frequent points in the execution of a Ruby thread, there will be an *interrupt point* in which the Thread can perform some out-of-band actions:
 - It will yield control to another thread, if its timeslice has expired
 - If the thread has been instructed to raise an exception (e.g. by another thread), it will do so
 - If the thread has been killed, it will begin its kill processing
-- If the thread is the **main thread**, it will run any signal handlers that are pending
+- If the thread is the *main thread*, it will run any signal handlers that are pending
 - If the thread has been instructed to run finalizers, it will do so
 
-**Interrupt points** occur at the following points:
+In general, you probably shouldn't rely on knowledge of when an interrupt point will occur. Nevertheless, interrupt points occur at the following points (these are not exhaustive, but they are the most typical interrupt points):
 - After method calls - although the Ruby VM will by default optimize away some fundamental method calls unless they are overridden (such as arithmetic operators on numeric values)
-- Ruby method exits
-- Jump instructions (jump, branchif, branchunless) - when the Thread is required to jump to a different part of its bytecode e.g. due to a conditional or loop or control transfer expressions
-- Control transfer expressions (throw insn)
-- onceinlinecache
-- After a fiber yield
-- Before and after blocking, and if woken up from blocking
-- Some random rb_thread_check_ints() incl. jumps and repeats in regex, before c method call with overridden visibility
-- After voluntary yield & reclaim (rb_thread_schedule())
+- When jumping to a different point of Ruby code as a result of a conditional, loop or control transfer expression
+- During blocking, if there is work to be done in the interrupt point (e.g. raise exception, kill, or run signal handlers)
 
-, but to be slightly coarse-grained in terms of at which points of code a Thread may consider yielding. (this design is probably intended to be resilient against typical race condition scenarios).
+This slightly coarse-grained approach can mean that multi-threaded Ruby code is resilient against some typical race condition scenarios. For example, it appears that a series of simple assignments will be executed atomically as there can be no interrupt point between them.
 
 ## Thread yield
 
@@ -73,7 +67,7 @@ A thread can influence the behaviour of other threads by:
 
 A thread can be woken up from a blocking operation by:
  - Raising an exception on the thread or killing the thread
- - Issuing a wakeup instruction to the thread (e.g. Thread.wakeup) - for sleep and Thread join. File descriptor I/O blocks and Mutex locks will not be woken up by this instruction.
+ - Issuing a wakeup instruction to the thread (e.g. Thread.wakeup) - note that only certain types of blocking operation are eligible for wakeup, specifically sleep blocking. Thread join, File descriptor I/O and Mutex lock blocking will not be woken up by this instruction
  - When the main thread is in a blocking operation, it will be woken up to run a signal handler if one is pending, however if the signal handler completes without throwing an exception, it will resume the blocking operation
 
 ## Thread kill
@@ -89,7 +83,7 @@ A deadlock occurs when all threads enter certain eligible blocking calls which w
 - Mutex locks
 - Certain unlimited-time sleep calls (e.g. `Thread.stop` but not `Kernel.sleep`)
 
-If all living threads enter such blocking states, Ruby will detect it and raise a deadlock detected exception, whose class is an anonymous subclass of Exception.
+If all living threads enter such blocking states, Ruby will detect it and raise a deadlock detected exception on the main thread, whose class is an anonymous subclass of Exception.
 
 # Fibers
 
