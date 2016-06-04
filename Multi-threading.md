@@ -124,3 +124,7 @@ This is similar to the setjmp/longjmp facility on many OSes, except that this fa
 Continuations form a closure on every local and dynamic variable in the fiber at the time that the continuation was created. That means that all code in the fiber will see the same local/dynamic variables before as after a continuation restore, variable values are preserved across continuation restores, and therefore updates to any local/dynamic variables in the fiber are visible across continuation restores.
 
 # Mutexes
+
+Ruby implements a simple Mutex class, which operates in the standard mutex fashion. Ruby Mutexes are:
+ - Non-recursive - a thread can't re-lock a mutex it is already locking
+ - Robust - when a thread terminates, it releases the locks it is holding
