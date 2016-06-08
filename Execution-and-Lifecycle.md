@@ -30,6 +30,8 @@ When a Ruby application is in the process of terminating, Ruby will invoke final
 - All registered finalizers will be run, in an undefined order, while the objects are still live (this includes finalizers which hold references to the object they are finalizing). Any registering or deregistering of finalizers during this process is not guaranteed to have any effect
 - Objects which have internal finalizers will have those finalizers invoked
 
+If an exception is thrown out of a finalizer, it is silently caught and discarded (including, oh dear, thread kill and system exit exceptions!).
+
 # Tracing and Coverage
 
 # VM Initialization and Destruction
