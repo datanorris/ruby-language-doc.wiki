@@ -83,7 +83,7 @@ A deadlock occurs when all threads enter certain eligible blocking calls which w
 - Mutex locks
 - Certain unlimited-time sleep calls (e.g. `Thread.stop` but not `Kernel.sleep`)
 
-If all living threads enter such blocking states, Ruby will detect it and raise a deadlock detected exception on the main thread, whose class is an anonymous subclass of Exception.
+If all living threads enter such blocking states (or all threads which are not in such a state terminate), Ruby will detect it and raise a deadlock detected exception on the main thread, whose class is an anonymous subclass of Exception.
 
 # Fibers
 
