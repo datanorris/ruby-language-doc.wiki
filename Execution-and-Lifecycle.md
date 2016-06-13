@@ -34,8 +34,66 @@ If an exception is thrown out of a finalizer, it is silently caught and discarde
 
 # Tracing and Coverage
 
-# VM Initialization and Destruction
+# VM Initialization and Termination
 
-# VM Irregular Termination
+The Ruby VM initializes itself, and begins executing the specified main sourcefile, as follows. The Ruby interpreter can be invoked with numerous command line options and other configuration parameters (e.g. environment variables) which I will not cover, in general I'll just describe standard initialization.
+- All the Ruby core components initialize themselves, creating classes, constants, global variables etc. to expose their API
+- A new instance of Object is created to serve as the "top self" object
+- `Object::TOPLEVEL_BINDING` is set to a Binding object with:
+ - No local variables
+ - The `self` value being the "top self" object
+ - The class reference stack consisting of `Object`
+- The following files will be loaded via the `require` mechanism:
+ - `enc/encdb.so`
+ - `enc/trans/transdb.so`
+ - `rubygems.rb`
+- If any libraries are specified to be loaded e.g. on the command line, these are loaded in order via the `require` mechanism
+- The main sourcefile will be executed under the context of `Object::TOPLEVEL_BINDING`, and any local variables defined in the sourcefile will be added to `Object::TOPLEVEL_BINDING`'s dynamic variable context stack before the sourcefile is executed
+
+The Ruby VM will initiate termination processing when the root fiber of the main thread completes execution. Termination processing is then as follows (in the main thread), and note that an exception raised out of any of these actions will be caught and will not prevent execution of subsequent actions:
+- Execute an *interrupt point* (at which any outstanding signal handlers, finalizers or exceptions to be thrown are processed)
+- Execute the EXIT signal handler, if registered
+- Execute the list of exit handler procs defined by an END{} expression or the `at_exit` method to be run at VM termination, in the following order:
+ - First those procs defined in a "wrap=true" load context, then the remaining
+ - In reverse of the order in which they were registered
+ - Additional exit handler procs may be registered during these executions
+- Disable all tracing and coverage
+- Disable thread creation
+- Unlock all mutexes held by the main thread
+- Send a kill signal to all Ruby threads other than the main thread
+- Loop as follows until all other threads have terminated:
+ - Yield Thread control
+ - Execute an interrupt point, ignoring any exceptions raised
+- Set the SIGINT signal to have system-default behaviour (i.e. immediate termination of the process from this point forward if the user presses ctrl-C)
+- Invoke all registered finalizers (as described for termination finalizing above)
+
+Ruby will then consider 2 exceptions that may have been thrown:
+- the *main thread* exception, being the exception raised out of either the interrupt point at the start of termination processing, or if that does not exist, any exception raised out of the main thread when it completed processing
+- the *post termination* exception, being the last exception to be raised out of the EXIT signal handler and the "END{}/at_exit" procs
+
+If either the main thread or post termination exception is of class Signal or its subclasses (giving preference to the main thread exception), then the signal number associated with the Signal exception will be immediately raised on the Ruby process with system default handling.
+
+The Ruby process will then exit, with an exit status determined as follows:
+- If either the main thread or post termination exception is of class SystemExit or its subclasses (giving preference to the main thread exception), then the exit status is as specified in the exception
+- Otherwise, if either the main thread or post termination exception exists, then the exit status will be a predefined failure code (usually 1)
+- Otherwise (no exceptions), the exit status will be a predefined success code (usually 0)
+
+## VM Irregular Termination
+
+A Ruby application may initiate irregular termination by:
+- Calling the `Kernel#exit` or `Kernel#abort` methods
+- Sending a kill instruction to the main thread, which is the same as calling the default implementation of `Kernel#exit` with no parameters
+
+When `Kernel#exit` or `Kernel#abort` are called, they simply raise a SystemExit exception containing an exit status value. There is nothing much special about this exception, except:
+- If it is thrown out of a non-main thread on that thread's completion, it will then be raised against the main thread
+- If it is thrown out of the main thread on its completion, the exception's exit status code will be the exit status of the process.
+
+Therefore, irregular termination can easily be cancelled by catching the SystemExit exception.
+
+A Ruby application may also cause irregular termination using the `Kernel#exit!` method, which terminates the Ruby process immediately with no termination processing at all.
 
 # Unavailable resource exceptions
+
+In the course of execution, Ruby will throw an exception if it tries to allocate a resource which is not available:
+- `NoMemoryError`, if memory could not be allocated
+- `SystemStackError`, if we have run out of stack to execute a subroutine (either Ruby VM stack or underlying C machine stack)
