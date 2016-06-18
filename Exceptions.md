@@ -16,16 +16,30 @@ accessing errinfo from ruby code
     - LoadError - Raised when the Ruby VM is unable to open a Ruby sourcefile or extension library that it is attempting to load
     - SyntaxError - Raised when the Ruby VM encounters invalid code when trying to compile Ruby code, e.g. a Ruby sourcefile or eval string.
     - NotImplementedError - Raised when functionality is invoked which is not available or not yet supported on the current platform
- - StandardError
-    - ArgumentError
+ - StandardError - A container for "regular" exceptions, i.e. all exceptions other than the special circumstance exceptions described above. The `rescue` clause catches StandardError by default. Application-defined exceptions should inherit from this class.
+    - ArgumentError - Raised when invalid arguments were provided to a method (and there is not a more specific exception type that could be thrown instead)
     - EncodingError
       - Encoding::CompatibilityError
-    - IndexError
-      - KeyError
+      - Encoding::ConverterNotFoundError
+      - Encoding::InvalidByteSequenceError
+      - Encoding::UndefinedConversionError
+    - FiberError
+    - IOError
+      - EOFError
+    - IndexError - Raised when an invalid index was specified, e.g. into an array
+      - KeyError - Raised when an invalid key was specified, e.g. into a hash table
+      - StopIteration
     - LocalJumpError
-    - NameError
+    - Math::DomainError
+    - NameError - Raised for errors associated with identifiers specified in Ruby code - e.g. methods, variables or constants which are invalid, don't exist or are disallowed in the context
       - NoMethodError
     - RangeError
+      - FloatDomainError
+    - RegexpError
     - RuntimeError
     - SystemCallError
+      - Errno::*
+      - Errno::NOERROR
+    - ThreadError
     - TypeError
+    - ZeroDivisionError
