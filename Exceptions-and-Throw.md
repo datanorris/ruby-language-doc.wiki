@@ -1,4 +1,4 @@
-This page describes the Exception class and some of its subclasses, and how exception objects are manipulated in Ruby, and the throw/catch feature (which does not employ Exception objects at all).
+This page describes the Exception class and some of its subclasses, how exception objects are manipulated in Ruby, and the throw/catch feature (which does not employ Exception objects at all).
 
 For details on how exceptions can be caught, see [[Ruby Expressions]].
 
@@ -47,11 +47,42 @@ raise <string>
 raise <template>, [ <argument> ], [ <backtrace> ]
 ```
 
+The exception creation phase works as follows:
+- With no arguments, the exception creation is *deferred* to the exception raising stage.
+- With a `<string>`, which is either an instance of String or an object that can be converted to a String via `to_str`, an exception will be created via `RuntimeError.new(<string>)`
+- With a `<template>`, any non-String object, an exception will be created by invoking `<template>.exception()` or, if `<argument>` is provided, `<template>.exception(<argument>)`. If `<backtrace>` is provided, it will subsequently be stored on the exception via `.set_backtrace(<backtrace>)`
+
+The exception raising phase works as follows:
+- 
+setup_exception/rb_longjmp/rb_exc_raise nil param/rb_exc_fatal nil param/rb_raise_jump (used for exc's raised by Ruby code)
+In params:
+ - tag (e.g. TAG_RAISE/FATAL)
+ - mesg (exception object, or Qnil - meaning reraise th->errinfo, or new RuntimeError)
+
+If mesg is nil and th->errinfo is kill, JUMP_TAG(TAG_FATAL)
+
+Sort out backtrace (for non-sysstackerror)
+ - check for presence of mesg.backtrace (must be nil, or array of strings, or string (will be wrapped in array))
+ - if nil, create a backtrace and mesg.set_backtrace (will dup mesg if frozen)
+
+th->errinfo = mesg
+if rb_threadptr_set_raised()
+ - th->errinfo = exception_error
+ - rb_threadptr_reset_raised()
+ - JUMP_TAG(TAG_FATAL)
+if tag != TAG_FATAL
+ - EXEC_EVENT_HOOK(RUBY_EVENT_RAISE)
+for rb_raise_jump:
+ - rolls back the cfp
+ - fires EXEC_EVENT_HOOK(RUBY_EVENT_C_RETURN) 
+rb_thread_raised_clear()
+JUMP_TAG(tag)
+
 When an exception object is created, it typically doesn't have a backtrace associated with it. When Ruby raises an exception object, the following occurs:
 - If instructed to attach a specific backtrace to the object, it will do so via `set_backtrace`
 - Otherwise, it will check for an existing backtrace on the object via the `backtrace` method - if not found, Ruby will construct a backtrace and associate it with the object via `set_backtrace`.
 
-Any object can be an exception template, all it has to do is implement the `exception` method. `exception` is expected to return an Exception object (which may be the template object itself), and it's expected to take 1 optional argument, of any type, which is passed in directly from a `Kernel#raise` (or similar method) argument and is intended to serve as a template-interpreted parameter in the exception object creation process.
+Any object can be an exception template (with one exception - `nil`), all it has to do is implement the `exception` method. `exception` is expected to return an Exception object (which may be the template object itself), and it's expected to take 1 optional argument, of any type, which is passed in directly from a `Kernel#raise` (or similar method) argument and is intended to serve as a template-interpreted parameter in the exception object creation process.
 
 
 
@@ -78,44 +109,8 @@ Note that an exception class's `initialize` method should be prepared to be invo
 ## Raising exceptions
 
 
-setup_exception/rb_longjmp/rb_exc_raise nil param/rb_exc_fatal nil param/rb_raise_jump (used for exc's raised by Ruby code)
-In params:
- - tag (e.g. TAG_RAISE/FATAL)
- - mesg (exception object, or Qnil - meaning reraise th->errinfo, or new RuntimeError)
 
-If mesg is nil and th->errinfo is kill, JUMP_TAG(TAG_FATAL)
 
-Sort out backtrace (for non-sysstackerror)
- - check for presence of mesg.backtrace (must be nil, or array of strings, or string (will be wrapped in array))
- - if nil, create a backtrace and mesg.set_backtrace (will dup mesg if frozen)
-
-th->errinfo = mesg
-if rb_threadptr_set_raised()
- - th->errinfo = exception_error
- - rb_threadptr_reset_raised()
- - JUMP_TAG(TAG_FATAL)
-if tag != TAG_FATAL
- - EXEC_EVENT_HOOK(RUBY_EVENT_RAISE)
-for rb_raise_jump:
- - rolls back the cfp
- - fires EXEC_EVENT_HOOK(RUBY_EVENT_C_RETURN) 
-rb_thread_raised_clear()
-JUMP_TAG(tag)
-
-make_exception/rb_f_raise/rb_exc_raise non-nil param/rb_exc_fatal non-nil param/thread.raise
-In params argc, argv, isstr (flag indicating args MIGHT be the string form, used for kernel.raise and thread.raise). Args either:
- - none - return nil
- - nil - raise TypeError
- - str? (convertible to string via to_str) - in param to new RuntimeError
- - exc, arg?, bt? - exc is an exception object or class typically, .exception(arg if provided) will be called on it (unless it is sysstack_error, in which case it will be taken as is)
-   - for Exception classes executes default implementation of Class.new
-   - for Exception objects returns itself with no args or with arg == itself, otherwise it clones itself and runs ".initialize(arg)"
-
-Returns Qnil (meaning propagate existing exception, or else revert to default exception type), or an exception object
-
-Raises TypeError if it can't call ".exception" or if the object it ends up with is not an Exception
-
-if bt is provided, set_backtrace(mesg, bt)
 
 
 
