@@ -27,6 +27,12 @@ The `set_backtrace` method is expected to store a backtrace object which can be 
 
 Ruby code can build its own backtrace via `Thread#backtrace` (note totally unrelated to `Exception#backtrace`).
 
+# Ruby exception context
+
+When Ruby enters a `rescue` or `ensure` clause, the exception that caused the clause to be entered is stored in a hidden dynamic variable - the *exception context*. No exception context is defined for `ensure` clauses if the clause was entered through normal execution, due to a control transfer statement, or due to a thread kill instruction.
+
+Ruby code can access the exception context, however it is scoped differently to regular dynamic variables and other types of Ruby scoping. An exception context is scoped to cover code executing within the instance of the `rescue`/`ensure` clause associated with the exception, and recursively any methods/blocks that are called from within that clause, until another `rescue`/`ensure` clause is nested within which defines its own exception context. This is a purely runtime, stack-based scoping - the lexical location of a particular line of code or the closures it has access to have no bearing on what (if any) exception context is in scope for that line.
+
 # Raising exceptions
 
 Ruby implements an unusual pattern for raising exceptions. Methods for raising exceptions, such as `Kernel#raise`, don't directly accept an Exception object to be thrown - they accept a *template* object from which an exception will be provided, by calling the template's `exception` method. This feature is basically here to permit some syntactic conveniences as shown below.
@@ -48,9 +54,11 @@ raise <template>, [ <argument> ], [ <backtrace> ]
 ```
 
 The exception creation phase works as follows:
-- With no arguments, the exception creation is *deferred* to the exception raising stage.
+- With no arguments:
+ - If an exception context exists, an exception will be provided by invoking `.exception()` on the exception context exception, with no arguments
+ - Otherwise, an exception will be created via `RuntimeError.new` - note that this creation is actually deferred and will be performed at the beginning of the exception raising stage
 - With a `<string>`, which is either an instance of String or an object that can be converted to a String via `to_str`, an exception will be created via `RuntimeError.new(<string>)`
-- With a `<template>`, any non-String object, an exception will be created by invoking `<template>.exception()` or, if `<argument>` is provided, `<template>.exception(<argument>)`. If `<backtrace>` is provided, it will subsequently be stored on the exception via `.set_backtrace(<backtrace>)`
+- With a `<template>`, any non-String object, an exception will be provided by invoking `<template>.exception()` or, if `<argument>` is provided, `<template>.exception(<argument>)`. If `<backtrace>` is provided, it will subsequently be stored on the exception via `.set_backtrace(<backtrace>)`
 
 The exception raising phase works as follows:
 - 
