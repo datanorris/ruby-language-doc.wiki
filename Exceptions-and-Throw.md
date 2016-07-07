@@ -6,7 +6,7 @@ For details on how exceptions can be caught, see [[Ruby Expressions]].
 
 `Exception` is the root class of all exceptions in Ruby - only instances of Exception and its subclasses can be raised as exceptions. Exception objects store the following state:
  - A *message*, which describes the exception (e.g. "invalid value for x: y"), accessed by the `message`, `to_s` and `==` methods and modified by the `initialize` constructor method
- - A *backtrace*, accessed by the `backtrace` method and modified by the `set_backtrace` methods
+ - A *backtrace*, accessed by the `backtrace` method and modified by the `set_backtrace` method
 
 This Exception object state (and, in general, additional state stored by Exception subclasses defined by core/extension libraries) is stored in the object as special hidden instance variables - they can't be directly accessed in Ruby code, however they do get copied in cloning/duping operations.
 
@@ -58,41 +58,16 @@ The exception creation phase works as follows:
  - If an exception context exists, an exception will be provided by invoking `.exception()` on the exception context exception, with no arguments
  - Otherwise, an exception will be created via `RuntimeError.new` - note that this creation is actually deferred and will be performed at the beginning of the exception raising stage
 - With a `<string>`, which is either an instance of String or an object that can be converted to a String via `to_str`, an exception will be created via `RuntimeError.new(<string>)`
-- With a `<template>`, any non-String object, an exception will be provided by invoking `<template>.exception()` or, if `<argument>` is provided, `<template>.exception(<argument>)`. If `<backtrace>` is provided, it will subsequently be stored on the exception via `.set_backtrace(<backtrace>)`
+- With a `<template>`, an exception will be provided by invoking `<template>.exception()` or, if `<argument>` is provided, `<template>.exception(<argument>)`. If `<backtrace>` is provided, it will subsequently be stored on the exception via `.set_backtrace(<backtrace>)`
 
 The exception raising phase works as follows:
-- 
-setup_exception/rb_longjmp/rb_exc_raise nil param/rb_exc_fatal nil param/rb_raise_jump (used for exc's raised by Ruby code)
-In params:
- - tag (e.g. TAG_RAISE/FATAL)
- - mesg (exception object, or Qnil - meaning reraise th->errinfo, or new RuntimeError)
+- Invokes `.backtrace()` on the exception to determine if it doesn't have a backtrace (i.e. returns `nil`)
+- If so, creates a backtrace and invokes `.set_backtrace(<backtrace>)` on the exception
+- Raises the exception
 
-If mesg is nil and th->errinfo is kill, JUMP_TAG(TAG_FATAL)
+## Exception templates
 
-Sort out backtrace (for non-sysstackerror)
- - check for presence of mesg.backtrace (must be nil, or array of strings, or string (will be wrapped in array))
- - if nil, create a backtrace and mesg.set_backtrace (will dup mesg if frozen)
-
-th->errinfo = mesg
-if rb_threadptr_set_raised()
- - th->errinfo = exception_error
- - rb_threadptr_reset_raised()
- - JUMP_TAG(TAG_FATAL)
-if tag != TAG_FATAL
- - EXEC_EVENT_HOOK(RUBY_EVENT_RAISE)
-for rb_raise_jump:
- - rolls back the cfp
- - fires EXEC_EVENT_HOOK(RUBY_EVENT_C_RETURN) 
-rb_thread_raised_clear()
-JUMP_TAG(tag)
-
-When an exception object is created, it typically doesn't have a backtrace associated with it. When Ruby raises an exception object, the following occurs:
-- If instructed to attach a specific backtrace to the object, it will do so via `set_backtrace`
-- Otherwise, it will check for an existing backtrace on the object via the `backtrace` method - if not found, Ruby will construct a backtrace and associate it with the object via `set_backtrace`.
-
-Any object can be an exception template (with one exception - `nil`), all it has to do is implement the `exception` method. `exception` is expected to return an Exception object (which may be the template object itself), and it's expected to take 1 optional argument, of any type, which is passed in directly from a `Kernel#raise` (or similar method) argument and is intended to serve as a template-interpreted parameter in the exception object creation process.
-
-
+Any object can be an exception template (with one exception - `nil`), all it has to do is implement the `exception` method. `exception` is expected to return an instance of Exception (which may be the template object itself), and it's expected to take 1 optional argument, of any type, which is passed in directly from a `Kernel#raise` (or similar method) argument and is intended to serve as a template-interpreted parameter in the exception object creation process.
 
 There are 2 default implementations of `exception`:
 - `Exception::exception`, which implements the default behaviour of `Class#new`
@@ -101,30 +76,36 @@ There are 2 default implementations of `exception`:
  - Creates a clone of itself (with the default implementation of `Object#clone`), and invokes the default implementation of `Exception#initialize` on the new object with `exception`'s arguments
     - Note that `initialize` accepts 1 optional argument and will reset the internal *backtrace* state to `nil`, and the internal *message* state to the argument (or nil if not provided)
 
-# Raising exceptions
+## Examples
 
-The default implementations of `exception` therefore  (at least in the case of `Exception#exception) and allow, for example, the following constructs:
+The default implementations of `exception` suggest, for example, the following constructs:
 
 ```
 raise exc                       # Where exc is an Exception object, raises it directly
 raise exc, exc, bt              # Where bt is a backtrace, sets the backtrace on the exception and raises it
-raise exc, "hello"              # Raises a clone of exc with the message "hello"
+raise exc, "hello"              # Raises a clone of exc with the message "hello" and a new backtrace
 raise StandardError, "hello"    # Raises a new instance of StandardError created with the argument "hello"
 ```
 
 Note that an exception class's `initialize` method should be prepared to be invoked with 1 optional argument through the `Exception::exception` method, unless that class overrides its `Exception::exception` method for different behaviour.
 
-## Raising exceptions
+# Special exceptions for unavailable resources
+ 
+In the course of execution, Ruby will throw an exception if certain resources are required and are not available:
+- `NoMemoryError`, if memory could not be allocated
+- `SystemStackError`, if we have run out of stack to execute a subroutine (either Ruby VM stack or underlying C machine stack)
 
+The execution raising process is slightly modified for these exceptions:
+- A single global instance of `NoMemoryError` and `SystemStackError` is created by the Ruby VM at initialization and used henceforth. Ruby does not create new instances when raising these exceptions.
+- When the global instance of SystemStackError is raised (by the Ruby VM or otherwise):
+ - During the creation phase, it will be used directly, rather than being treated as a template (i.e. `.exception()` will not be called), and it will not be assigned a backtrace even if requested
+ - During the raising phase, it will not go through the usual `backtrace`/`set_backtrace` protocol, rather a simple string will be assigned to its internal backtrace state directly
 
+When the Ruby VM is raising a `NoMemoryError` or, on some architectures, a machine-stack-related `SystemStackError`, the execution properties of the affected fiber are temporarily modified until the exception is actually raised - in particular while creating or raising the exception, or executing any "raise" event hooks as a result of the exception:
+- Ruby will not re-raise the same type of exception again - further resource unavailable errors may be immediately fatal to the program
+- The fiber will not do any thread interrupt processing
 
-
-
-
-
-raised flag
-special exceptions
-fatal exceptions
+Fatal exceptions
 throw/catch
 accessing errinfo from ruby code
 
