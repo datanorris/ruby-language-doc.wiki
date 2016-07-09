@@ -10,5 +10,7 @@ Ruby Elements
 - [[Operators]]
 
 [[Syntax Grammar]]  
+[[Exceptions and Throw]]  
 [[Ruby Sourcefiles and Libraries]]  
-[[Multi Threading]]
+[[Multi Threading]]  
+[[Execution and Lifecycle]]  
