@@ -21,7 +21,7 @@ When a thread other than the main thread completes, its completion status is mad
 - If the thread completes by raising an exception out of its program, for some types of exceptions the exception will also be thrown on the main thread (to be raised at the next interrupt point):
  - If the exception is a `SystemExit` exception
  - If the thread's or vm's *abort on exception* parameter is set
- - If the exception is a *fatal* exception, which is a special type of exception only raised internally by Ruby
+ - If the exception is a *fatal* exception
 - Control transfer instructions??
 
 When the main thread completes (either normally or by throwing an exception), Ruby will begin exit processing, even if other threads are still running.
