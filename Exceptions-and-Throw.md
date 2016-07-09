@@ -165,6 +165,28 @@ In the unlikely event that an OS system call returns an errno that doesn't corre
 
 Ruby code can instantiate SystemCallError either by instantiating a subclass, or instantiating SystemCallError directly and specifying the errno. Ruby supports matching instances of either type to their corresponding subclass by way of `SystemCallError::===`.
 
-Fatal exceptions
-throw/catch
+# Fatal exceptions
+
+A *fatal* exception is something you should never see, but in case it does come up, here is the explanation.
+
+The Ruby core and extension libraries can raise an exception flagged as *fatal*, which they only do if they detect an unexpected problem in their own code and wish to initiate immediate termination. Ruby code can't raise a fatal exception directly.
+
+Fatal exceptions are similar to other exceptions except:
+- They can't be caught in `rescue` clauses
+- If the current thread terminates with a fatal exception, it is propagated to the main thread
+
+Fatal exceptions therefore typically result eventually in program termination, after all pertinent `ensure` clauses are run and other termination activites are completed.
+
+# Throw/Catch
+
+Ruby provides another exception-style mechanism via `Kernel#throw` and `Kernel#catch`. These are roughly analagous to `raise` methods and the `rescue` expression.
+
+Throw/catch is used as a kind of powerful "goto" statement, very similar to "setjmp"/"longjmp" OS system calls. It works as follows:
+ - You call `Kernel#catch`, which is analogous to a "goto" label or "setjmp" call, with an optional "tag" parameter
+ - The catch "tag" is an arbitrary object that labels the catch invocation. If you don't specify one, `catch` will create one by allocating an empty `Object` instance (via its allocator function)
+ - You must pass a block to the `catch` method, which it will invoke with the tag as a parameter
+ - During the execution of the block, or of any code recursively called from within the block, you may call `Kernel#throw` on the tag, which will act like an exception that is raised to be caught by the `catch` method
+ - You may pass a value to the `throw` method, which will be returned by the `catch` method. If the `catch` method returns normally (without catching a throw), it will return `nil`
+
+`throw`-style exceptions can't be caught by `rescue` clauses, however they will cause `ensure` clauses to be invoked in the normal way. The tag specified in `throw` must be the exact same object as the tag labelling the corresponding `catch`. If you attempt to `throw` on a tag which has no corresponding `catch` in the stack, `throw` will raise a (normal) exception.
 
