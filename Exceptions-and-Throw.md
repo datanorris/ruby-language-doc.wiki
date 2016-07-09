@@ -31,7 +31,7 @@ Ruby code can build its own backtrace via `Thread#backtrace` (note totally unrel
 
 When Ruby enters a `rescue` or `ensure` clause, the exception that caused the clause to be entered is stored in a hidden dynamic variable - the *exception context*. No exception context is defined for `ensure` clauses if the clause was entered through normal execution, due to a control transfer statement, or due to a thread kill instruction.
 
-Ruby code can access the exception context, however it is scoped differently to regular dynamic variables and other types of Ruby scoping. An exception context is scoped to cover code executing within the instance of the `rescue`/`ensure` clause associated with the exception, and recursively any methods/blocks that are called from within that clause, until another `rescue`/`ensure` clause is nested within which defines its own exception context. This is a purely runtime, stack-based scoping - the lexical location of a particular line of code or the closures it has access to have no bearing on what (if any) exception context is in scope for that line.
+Ruby code can access the exception context (via core-defined global variables and `raise` methods), however it is scoped differently to regular dynamic variables and other types of Ruby scoping. An exception context is scoped to cover code executing within the instance of the `rescue`/`ensure` clause associated with the exception, and recursively any methods/blocks that are called from within that clause, until another `rescue`/`ensure` clause is nested within which defines its own exception context. This is a purely runtime, stack-based scoping - the lexical location of a particular line of code or the closures it has access to have no bearing on what (if any) exception context is in scope for that line.
 
 # Raising exceptions
 
@@ -89,7 +89,51 @@ raise StandardError, "hello"    # Raises a new instance of StandardError created
 
 Note that an exception class's `initialize` method should be prepared to be invoked with 1 optional argument through the `Exception::exception` method, unless that class overrides its `Exception::exception` method for different behaviour.
 
-# Special exceptions for unavailable resources
+# Overview of Core Exceptions
+
+The following table depicts the exception hierarchy provided by the Ruby core.
+
+Class|Description
+---|---
+`Exception`|The root exception class - all objects to be raised as exceptions must inherit from this class.
+`>NoMemoryError`|Raised when memory allocation failed (out of memory)
+`>SystemStackError`|Raised when ran out of C stack or Ruby VM stack, e.g. method or proc calls nested too deep
+`>SecurityError`|Raised when Ruby security features are enabled, and a disallowed insecure operation was attempted
+`>SystemExit`|Raised to instruct the Ruby VM to terminate, typically by the `Kernel#exit` or `Kernel#abort` methods
+`>SignalException`|Raised when the Ruby VM receives an OS signal (other than the SIGINT signal) that it has been configured to raise as an exception 
+`>>Interrupt`|Like SignalException, for the SIGINT signal
+`>ScriptError`|A container for exceptions due to problems with Ruby code
+`>LoadError`|Raised when the Ruby VM is unable to open a Ruby sourcefile or extension library that it is attempting to load
+`>SyntaxError`|Raised when the Ruby VM encounters invalid code when trying to compile Ruby code, e.g. a Ruby sourcefile or eval string.
+`>>NotImplementedError`|Raised when functionality is invoked which is not available or not yet supported on the current platform
+`>StandardError`|A container for "regular" exceptions, i.e. all exceptions other than the special circumstance exceptions described above. The `rescue` clause catches StandardError by default. Application-defined exceptions should inherit from this class.
+`>>ArgumentError`|Raised when invalid arguments were provided to a method (and there is not a more specific exception type that could be thrown instead)
+`>>EncodingError`|A container for exceptions related to problems with translating between different String character set encodings. Note that a failure due to invalid byte sequences when interpreting against a single encoding is raised as an ArgumentError.
+`>>>Encoding::CompatibilityError`|Raised when an operation requires strings to be bytecode-compatible with different character sets, and they are not
+`>>>Encoding::ConverterNotFoundError`|Raised when Ruby can't transcode between character encodings because the necessary converters are not available
+`>>>Encoding::InvalidByteSequenceError`|Raised when Ruby can't transcode between character encodings due to invalid byte sequences in the source string
+`>>>Encoding::UndefinedConversionError`|Raised when Ruby can't transcode between character encodings because the target encoding does not support a character in the source string
+`>>FiberError`|Raised for errors associated with creating and manipulating Fibers
+`>>IOError`|Raised for general errors associated with I/O operations, other than OS-raised errors which are raised as SystemCallErrors
+`>>>EOFError`|Raised for end-of-file errors associated with I/O operations
+`>>IndexError`|Raised when an invalid index was specified, e.g. into an array
+`>>>KeyError`|Raised when an invalid key was specified, e.g. into a hash table
+`>>>StopIteration`|Raised when using external (pull-style) iteration with an Enumerator object when the iteration is complete. Rescued by `Kernel#loop` so this method can be used as a convenience to convert from pull-style to push-style enumeration.
+`>>LocalJumpError`|Raised when a yield or control transfer instruction fails to resolve
+`>>Math::DomainError`|Raised when a math function is invoked with arguments outside its valid domain
+`>>NameError`|Raised for errors associated with identifiers specified in Ruby code`|e.g. methods, variables or constants which are invalid, don't exist or are disallowed in the context (excluding those raised for NoMethodError)
+`>>>NoMethodError`|Raised when attempting to call a method on an object and the call is not resolved, either directly or via `method_missing`. `method_missing` is required to raise this exception when invoked with methods that it doesn't implement.
+`>>RangeError`|Raised for general errors where a numerical argument is outside the valid range for the operation
+`>>>FloatDomainError`|Raised when attempting to convert special floating-point values (such as Infininty and NaN) to other numeric types which don't support them
+`>>RegexpError`|Raised for invalid regular expressions
+`>>RuntimeError`|A generic exception class for errors not falling in other categories. This is the default exception class raised by e.g. `Kernel#raise` if no other exception class is specified.
+`>>SystemCallError`|A container for exception classes that represent errors returned by OS system calls
+`>>>Errno::...`|`SystemCallError` has a subclass for each type of OS-returned error, in the `Errno` module's namespace, e.g. `Errno::EINVAL`
+`>>ThreadError`|Raised for errors associated with creating and manipulating Threads and Mutexes
+`>>TypeError`|Raised for general errors where an argument is not of the expected class
+`>>ZeroDivisionError`|Raised when attempting to divide by 0
+
+# NoMemoryError and SystemStackError
  
 In the course of execution, Ruby will throw an exception if certain resources are required and are not available:
 - `NoMemoryError`, if memory could not be allocated
@@ -105,45 +149,22 @@ When the Ruby VM is raising a `NoMemoryError` or, on some architectures, a machi
 - Ruby will not re-raise the same type of exception again - further resource unavailable errors may be immediately fatal to the program
 - The fiber will not do any thread interrupt processing
 
+# SystemCallError
+
+When an OS system call returns an error code, the Ruby core uses subclasses of SystemCallError to raise an exception.
+
+Ruby's OS error codes are in the POSIX style, defined by names such as "EINVAL". On POSIX-like operating systems, these names are directly defined by the OS API, however they are just source-code-level symbols. In code execution, the names are translated to integer numbers (such a number is called an "errno"), and this mapping to numbers may differ between different operating systems and architectures. On non-POSIX operating systems with other error code schemes (such as Windows), Ruby translates the native error codes into appropriate POSIX-style error names.
+
+Ruby defines pre-defines an exception class for each known error name as follows:
+- A subclass of `SystemCallError` is created, and stored in the namespace of the top-level module `Errno` (e.g. `Errno::EINVAL`)
+- The (architecture-dependent) errno of that name is stored in the `Errno` constant of that class's namespace (e.g. `Errno::EINVAL::Errno`
+- If two error names map to the same errno, then their corresponding constants in the `Errno` namespace will reference the same class (e.g. on architectures where "EAGAIN" and "EWOULDBLOCK" have the same errno, `Errno::EAGAIN` and `Errno::EWOULDBLOCK` will be the same class)
+- A subclass called `Errno::ENOERROR` is always predefined with errno 0, and for error names which don't exist in the current architecture, their corresponding `Errno` constants will reference `Errno::ENOERROR`
+
+In the unlikely event that an OS system call returns an errno that doesn't correspond to any name Ruby knows about, Ruby will at that point generate a subclass with a name corresponding to that number (e.g. for errno 41 the name may be `Errno::E041`) and raise an instance of it.
+
+Ruby code can instantiate SystemCallError either by instantiating a subclass, or instantiating SystemCallError directly and specifying the errno. Ruby supports matching instances of either type to their corresponding subclass by way of `SystemCallError::===`.
+
 Fatal exceptions
 throw/catch
-accessing errinfo from ruby code
 
-- Exception - The root exception class - all objects to be raised as exceptions must inherit from this class.
- - NoMemoryError - Raised when memory allocation failed (out of memory)
- - SystemStackError - Raised when ran out of C stack or Ruby VM stack, e.g. method or proc calls nested too deep
- - SecurityError - Raised when Ruby security features are enabled, and a disallowed insecure operation was attempted
- - SystemExit - Raised to instruct the Ruby VM to terminate, typically by the `Kernel#exit` or `Kernel#abort` methods
- - SignalException - Raised when the Ruby VM receives an OS signal (other than the SIGINT signal) that it has been configured to raise as an exception 
-    - Interrupt - Like SignalException, for the SIGINT signal
- - ScriptError - A container for exceptions due to problems with Ruby code
-    - LoadError - Raised when the Ruby VM is unable to open a Ruby sourcefile or extension library that it is attempting to load
-    - SyntaxError - Raised when the Ruby VM encounters invalid code when trying to compile Ruby code, e.g. a Ruby sourcefile or eval string.
-    - NotImplementedError - Raised when functionality is invoked which is not available or not yet supported on the current platform
- - StandardError - A container for "regular" exceptions, i.e. all exceptions other than the special circumstance exceptions described above. The `rescue` clause catches StandardError by default. Application-defined exceptions should inherit from this class.
-    - ArgumentError - Raised when invalid arguments were provided to a method (and there is not a more specific exception type that could be thrown instead)
-    - EncodingError - A container for exceptions related to problems with translating between different String character set encodings. Note that a failure due to invalid byte sequences when interpreting against a single encoding is raised as an ArgumentError.
-      - Encoding::CompatibilityError - Raised when an operation requires strings to be bytecode-compatible with different character sets, and they are not
-      - Encoding::ConverterNotFoundError - Raised when Ruby can't transcode between character encodings because the necessary converters are not available
-      - Encoding::InvalidByteSequenceError - Raised when Ruby can't transcode between character encodings due to invalid byte sequences in the source string
-      - Encoding::UndefinedConversionError - Raised when Ruby can't transcode between character encodings because the target encoding does not support a character in the source string
-    - FiberError - Raised for errors associated with creating and manipulating Fibers
-    - IOError - Raised for general errors associated with I/O operations, other than OS-raised errors which are raised as SystemCallErrors
-      - EOFError - Raised for end-of-file errors associated with I/O operations
-    - IndexError - Raised when an invalid index was specified, e.g. into an array
-      - KeyError - Raised when an invalid key was specified, e.g. into a hash table
-      - StopIteration - Raised when using external (pull-style) iteration with an Enumerator object when the iteration is complete. Rescued by `Kernel#loop` so this method can be used as a convenience to convert from pull-style to push-style enumeration.
-    - LocalJumpError - Raised when a yield or control transfer instruction fails to resolve
-    - Math::DomainError - Raised when a math function is invoked with arguments outside its valid domain
-    - NameError - Raised for errors associated with identifiers specified in Ruby code - e.g. methods, variables or constants which are invalid, don't exist or are disallowed in the context (excluding those raised for NoMethodError)
-      - NoMethodError - Raised when attempting to call a method on an object and the call is not resolved, either directly or via `method_missing`. `method_missing` is required to raise this exception when invoked with methods that it doesn't implement.
-    - RangeError - Raised for general errors where a numerical argument is outside the valid range for the operation
-      - FloatDomainError - Raised when attempting to convert special floating-point values (such as Infininty and NaN) to other numeric types which don't support them
-    - RegexpError - Raised for invalid regular expressions
-    - RuntimeError - A generic exception class for errors not falling in other categories. This is the default exception class raised by e.g. `Kernel#raise` if no other exception class is specified.
-    - SystemCallError
-      - Errno::*
-      - Errno::NOERROR
-    - ThreadError - Raised for errors associated with creating and manipulating Threads and Mutexes
-    - TypeError - Raised for general errors where an argument is not of the expected class
-    - ZeroDivisionError - Raised when attempting to divide by 0
