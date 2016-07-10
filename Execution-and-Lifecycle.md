@@ -32,8 +32,6 @@ When a Ruby application is in the process of terminating, Ruby will invoke final
 
 If an exception is thrown out of a finalizer, it is silently caught and discarded (including, oh dear, thread kill and system exit exceptions!).
 
-# Tracing and Coverage
-
 # VM Initialization and Termination
 
 The Ruby VM initializes itself, and begins executing the specified main sourcefile, as follows. The Ruby interpreter can be invoked with numerous command line options and other configuration parameters (e.g. environment variables) which I will not cover, in general I'll just describe standard initialization.
@@ -92,8 +90,33 @@ Therefore, irregular termination can easily be cancelled by catching the SystemE
 
 A Ruby application may also cause irregular termination using the `Kernel#exit!` method, which terminates the Ruby process immediately with no termination processing at all.
 
-# Unavailable resource exceptions
+# Tracing
 
-In the course of execution, Ruby will throw an exception if it tries to allocate a resource which is not available:
-- `NoMemoryError`, if memory could not be allocated
-- `SystemStackError`, if we have run out of stack to execute a subroutine (either Ruby VM stack or underlying C machine stack)
+Ruby allows you to register Ruby blocks to be invoked at certain code points, in order to trace the execution of Ruby code. Tracing blocks can be registered for the whole VM or for a specific thread.
+
+The following events will trigger the registered blocks to be called:
+
+Event|Description
+---|---
+"line"|Invoked each time a line of Ruby code begins executing 
+"class"|Invoked when a `class` or `module` expression is entered
+"end"|Invoked when a `class` or `module` expression is exited
+"call"|Invoked when a method with a Ruby implementation is called
+"return"|Invoked when a method with a Ruby implementation returns
+"c-call"|Invoked when a method with a C API implementation is called
+"c-return"|Invoked when a method with a C API implementation returns
+"raise"|Invoked when an exception is raised
+
+When an event occurs, the blocks will be invoked with the following arguments:
+- **event** - the name of the event as per the table above
+- **file** - the Ruby context's sourcefile file name, or `nil` if no Ruby context
+- **line** - the Ruby context's sourcefile's currently executing line number, or `nil` if no Ruby context
+- **method** - the name, in Symbol form, of the currently executing method, or `nil` if no method
+- **binding** - a Binding object encapsulating the Ruby context, or `nil` if no Ruby context
+- **class** - the class on which **method** is defined, or `nil` if no method
+
+Registered blocks are invoked in the following order:
+- Thread-specific, then VM-wide
+- In reverse of the order that they were registered
+
+While a trace block invocation is in progress, tracing is suspended on that thread.
