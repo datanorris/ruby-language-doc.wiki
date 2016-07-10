@@ -109,11 +109,13 @@ Event|Description
 
 When an event occurs, the blocks will be invoked with the following arguments:
 - **event** - the name of the event as per the table above
-- **file** - the Ruby context's sourcefile file name, or `nil` if no Ruby context
+- **file** - the Ruby context's sourcefile's file name, or `nil` if no Ruby context
 - **line** - the Ruby context's sourcefile's currently executing line number, or `nil` if no Ruby context
 - **method** - the name, in Symbol form, of the currently executing method, or `nil` if no method
 - **binding** - a Binding object encapsulating the Ruby context, or `nil` if no Ruby context
 - **class** - the class on which **method** is defined, or `nil` if no method
+
+The *Ruby context* is the Ruby code either directly associated with the event (e.g. the Ruby code corresponding to the "line" event, or the beginning of a Ruby method invocation for a "call" event), or indirectly responsible for the event through a nested sequence of calls to methods/blocks implemented by the C API (e.g. for "c-call", "c-return" and "raise" events invoked by C API code).
 
 Registered blocks are invoked in the following order:
 - Thread-specific, then VM-wide
