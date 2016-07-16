@@ -161,9 +161,11 @@ Ruby defines pre-defines an exception class for each known error name as follows
 - If two error names map to the same errno, then their corresponding constants in the `Errno` namespace will reference the same class (e.g. on architectures where "EAGAIN" and "EWOULDBLOCK" have the same errno, `Errno::EAGAIN` and `Errno::EWOULDBLOCK` will be the same class)
 - A subclass called `Errno::ENOERROR` is always predefined with errno 0, and for error names which don't exist in the current architecture, their corresponding `Errno` constants will reference `Errno::ENOERROR`
 
-In the unlikely event that an OS system call returns an errno that doesn't correspond to any name Ruby knows about, Ruby will at that point generate a subclass with a name corresponding to that number (e.g. for errno 41 the name may be `Errno::E041`) and raise an instance of it.
+In the unlikely event that Ruby core or extension libraries generate a SystemCallError (using certain Ruby C APIs) for an errno that doesn't correspond to any name Ruby knows about, Ruby will at that point generate a subclass with a name corresponding to that number (e.g. for errno 41 the name may be `Errno::E041`) and raise an instance of it.
 
-Ruby code can instantiate SystemCallError either by instantiating a subclass, or instantiating SystemCallError directly and specifying the errno. Ruby supports matching instances of either type to their corresponding subclass by way of `SystemCallError::===`.
+Ruby code can either by instantiate a subclass, or instantiate SystemCallError directly and specify the errno. If you instantiate SystemCallError directly with an errno that Ruby knows about, `SystemCallError#initialize` will actually *change the instance's class to the corresponding SystemCallError subclass*.
+
+Ruby also supports matching SystemCallError and its subclasses to any object which supports the `errno` method, by way of `SystemCallError::===`.
 
 # Fatal exceptions
 
@@ -190,3 +192,134 @@ Throw/catch is used as a kind of powerful "goto" statement, very similar to "set
 
 `throw`-style exceptions can't be caught by `rescue` clauses, however they will cause `ensure` clauses to be invoked in the normal way. The tag specified in `throw` must be the exact same object as the tag labelling the corresponding `catch`. If you attempt to `throw` on a tag which has no corresponding `catch` in the stack, `throw` will raise a (normal) exception.
 
+# Exception API
+
+This section describes key elements of the exception API.
+
+***
+
+    Exception#initialize [ <message> ]
+
+Sets the exception's internal "message" state to `<message>`, or `nil` if not provided, and sets the internal "backtrace" state to `nil`.
+
+Returns `self`.
+
+***
+
+    Exception#to_s
+
+Returns the internal "message" state of the exception as a String - if it's not a String, it will attempt to convert via `to_str`, or if failed, it will call `to_s`.
+
+If the "message" state is `nil` or doesn't exist, returns the name of `self`'s class.
+
+***
+
+    Exception#message
+
+Returns `self.to_s`.
+
+***
+
+    Exception#backtrace
+
+Returns internal "backtrace" state, or `nil` if it doesn't exist.
+
+***
+
+    Exception#set_backtrace <bt>
+
+Sets internal "backtrace" state to `<bt>`. If `<bt>` is a String, wraps it in an Array. Otherwise if `<bt>` is neither `nil` nor an Array of Strings, raises an error.
+
+Returns `<bt>`.
+
+***
+
+    Exception#== <obj>
+
+Compares `self` to `<obj>`.
+
+Returns true` if they are the same object
+
+Accesses the internal "message" and "backtrace" states of `self` and `obj`:
+- For `self`, directly, assuming `nil` for either if it doesn't exist
+- For `<obj>` - if it's real class is the same as `self`'s, directly, assuming `nil` for either if it doesn't exist
+- For `<obj>` - otherwise, via the `message` and `backtrace` methods, returning `false` if either method doesn't exist
+
+If both `self`s and `<obj>`'s "message" and "backtrace" `==` each other, returns `true`, otherwise returns `false`.
+
+***
+
+    SystemCallError#initialize <errno>          # Only valid when self is a SystemCallError, not a subclass
+    SystemCallError#initialize <mesg>, <errno>  # Only valid when self is a SystemCallError, not a subclass
+    SystemCallError#initialize [ <mesg> ]
+
+Determines an errno:
+- If `self`'s class is not SystemCallError, uses `self.class::Errno`
+- If `<errno>` is provided (if it's the first argument it must be a Fixnum), uses that
+ - If `<errno>` corresponds to one of the automatically generated subclasses of SystemCallError, changes `self`'s class to that subclass
+- Otherwise, uses `nil`
+
+Constructs a message from `<mesg>`, if provided, and a description of the errno (as provided by an OS call)
+
+Invokes `super(message)`, sets the internal "errno" state to the determined errno, and returns `self`.
+
+***
+
+    SystemCallError#errno
+
+Returns the internal "errno" state of `self`, or `nil` if it doesn't exist.
+
+***
+
+    SystemCallError::=== <obj>
+
+Returns `true` if `self` is SystemCallError and `<obj>` is an instance of SystemCallError or its subclasses.
+Returns `false` if `<obj>` is not a SystemCallError or subclass, and doesn't `respond_to?(:errno)`.
+
+Determines `<obj>`'s errno by accessing its internal "errno" state, or if that doesn't exist, via `<obj>.errno`.
+
+Returns `true` if `<obj>`'s errno matches `self::Errno`, otherwise `false`.
+
+***
+
+    Exception::exception *<args>
+
+Equivalent to the default implementation of `Class::new`
+
+***
+
+    Exception#exception *<args>
+
+When invoked with no arguments, or one argument which is `self`, returns `self`.
+
+Clones `self` (via the default implementation of `Object#clone`), invokes the default implementation of `Exception#initialize(*<args>)` on the clone, and returns it.
+
+***
+
+    $!
+
+Read-only. When accessed, returns the current exception context, or `nil` if none.
+
+***
+
+    $@
+
+When accessed, returns the result of invoking `backtrace` on the exception context (or `nil` if no exception context).
+
+When assigned, invokes `set_backtrace` on the exception context with the assigned value (raises an error if no exception context).
+
+***
+
+    Kernel::raise [ <template> ], [ <argument> ], [ <backtrace> ]
+    private Kernel#raise [ <template> ], [ <argument> ], [ <backtrace> ]
+    Kernel::fail [ <template> ], [ <argument> ], [ <backtrace> ]
+    private Kernel#fail [ <template> ], [ <argument> ], [ <backtrace> ]
+
+These methods create and raise an exception, as described above in Raising Exceptions.
+
+***
+
+    Kernel::warn <string>
+    private Kernel#warn <string>
+
+Writes `<string>` to standard error unless warnings have been disabled (warning level 0). Returns `nil`.
