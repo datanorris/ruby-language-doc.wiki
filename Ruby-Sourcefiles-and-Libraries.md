@@ -18,7 +18,7 @@ The Ruby Core API can be thought of as like an extension library that is built-i
 
 Ruby resolves load file names very similarly to the way that command-line commands are resolved in unix or Windows environments.
 
-There exists a Ruby "load path" which is a list of filesystem directories to be potentially searched when loading a file. The load path is defined in various ways when the Ruby environment is started up (e.g. via hard-coded paths, command-line switches and environment variables). There exist no core APIs to modify a load path during Ruby execution, although a library extension could provide such features.
+There exists a Ruby "load path" which is a list of filesystem directories to be potentially searched when loading a file. The load path is defined in various ways when the Ruby environment is started up (e.g. via hard-coded paths, command-line switches and environment variables). The load path is exposed as an array to Ruby code via the `$LOAD_PATH` global variable, and can be modified.
 
 Load file names (and, for that matter, load path names) may be absolute or relative filesystem paths as supported by the underlying operating system, including UNC paths and NTFS streams in Windows environments. Ruby also supports expanding "~" or "~name", if it's the first path element, into the current user's or named user's home directory.
 
@@ -45,13 +45,13 @@ When a load API method is called to load a file, it will wait until the file com
 
 # Require mechanism
 
-Ruby maintains an Array of files that have been require'd, which can be accessed via `$LOADED_FEATURES`. With a couple of Ruby-internal exceptions, they are absolute paths to the loaded files. It also maintains an internal list of files currently in the process of loading.
+Ruby maintains an Array of files that have been require'd, which is exposed via `$LOADED_FEATURES`. With a couple of Ruby-internal exceptions, they are absolute paths to the loaded files. It also maintains an internal list of files currently in the process of loading.
 
 When a file is require'd, Ruby will determine whether the file is loaded, loading or not previously require'd with the following steps, stopping on the first successful match:
 - Search the loaded list for the load file name as-is, or with file extensions added if the load file name doesn't have one
-- Search the loaded liss for the load file name appended to each of the load paths, possibly with file extensions added if the load file name doesn't have one
+- Search the loaded list for the load file name appended to each of the load paths, possibly with file extensions added if the load file name doesn't have one
 - Repeat the above 2 steps for the loading (as opposed to loaded) list
-- Locate the file in the filesystem with the resolution procedure above, producing an absolute path to the file. If the file does not have a file extension, or its extension is ".so" or ".o", try finding the file with both ".so" and ".dll" file extensions.
+- Locate the file in the filesystem with the resolution procedure above, producing an absolute path to the file.
 - Take certain steps to canonicalize the path:
  - On Windows, convert "\" to "/"
  - Remove excess path separators, and "." and ".." path elements
@@ -106,14 +106,14 @@ Converts `<file>` into a path resolved against the location of the currently exe
     alias $: $-I		
     alias $: $LOAD_PATH
 
-An array of strings representing the load path.
+Read-only. When accessed returns the load path array. Objects in this array must be Strings, or convertible to Strings via `to_path`, `to_str`, or `to_path` followed by `to_str`.
 
 ---
 
     $\
     $LOADED_FEATURES
 
-An array of strings representing the files which have been require'd.
+Read-only. When accessed returns the loaded features array. Objects in this array must be Strings, or convertible to Strings via `to_str`.
 
 ---
 
