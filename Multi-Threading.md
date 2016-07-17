@@ -78,7 +78,7 @@ The main thread can't be killed - rather, if application code issues a kill inst
 
 ## Thread deadlocks
 
-A deadlock occurs when all threads enter certain eligible blocking calls which wait for other threads to do something, but because all threads are blocked, none of the threads will ever achieve the conditions for unblock (short of an OS signal being sent to the Ruby program). Eligible calls include:
+A deadlock occurs when all threads enter certain eligible blocking calls ("deadlocking" calls) which wait for other threads to do something, but because all threads are blocked, none of the threads will ever achieve the conditions for unblock (short of an OS signal being sent to the Ruby program). Eligible calls include:
 - Thread joins
 - Mutex locks
 - Certain unlimited-time sleep calls (e.g. `Thread.stop` but not `Kernel.sleep`)
@@ -128,3 +128,173 @@ Continuations form a closure on every local and dynamic variable in the fiber at
 Ruby implements a simple Mutex class, which operates in the standard mutex fashion. Ruby Mutexes are:
  - Non-recursive - a thread can't re-lock a mutex it is already locking
  - Robust - when a thread terminates, it releases the locks it is holding
+
+# ThreadGroup
+
+Ruby Threads don't keep track of which thread created which. However, ThreadGroups allow you to group threads together based on such information:
+- Every thread has one ThreadGroup
+- Every thread is created in the same ThreadGroup as its parent thread (the main thread is created in the VM default ThreadGroup)
+- A thread can be moved to a different thread group
+
+This may be useful if, for example, you are writing a framework that will be invoking other Ruby code that you aren't in control of, but nonetheless you want to manage the execution of that code. You can run the uncontrolled code in a separate thread which is moved to a separate thread group, and then if that code creates any new threads they can all be identified because they are in the same thread group.
+
+You can also *enclose* a ThreadGroup, which is an irreversible operation meaning that no threads can be moved into or moved out of that ThreadGroup (although they can still be created within). In this way you can disallow uncontrolled code from trying to manage its own ThreadGroups.
+
+# Thread creation API
+
+***
+
+    undef Thread::<alloc>
+
+Thread's allocator function is undefined, so you can't create Thread objects through any of the generic creation APIs such as Class's new, allocate and Kernel's clone and dup.
+
+Threads must be created through `Thread::new`, `Thread::start` or `Thread::fork`.
+
+***
+
+    Thread::new *<args> <block>
+
+Raises an error if thread creation has been disallowed as part of VM termination.
+
+Allocates a new Thread object and invokes `initialize` on it, passing along all arguments and the block. At the time of this `initialize` call, the new Thread object (which will be `self` in `initialize`) is a usable Thread object, but it is not yet a living thread. `initialize` is run in the current thread, not the new one. Once `initialize` completes, the new Thread object will be a fully initialized and living thread.
+
+If the `initialize` call has been overridden, it is expected to invoke the default implementation of `Thread#initialize` (e.g. through a `super` expression). If it did not do so, an error is raised.
+
+***
+
+    Thread#initialize *<args> <block>
+
+Raises an error if:
+- Called without a block
+- `self` is already initialized (i.e. this implementation of `Thread#initialize` has already been invoked on `self`)
+
+Assign's `self`'s priority and thread group from the currently running thread.
+
+Runs `<block>` in `self`'s thread, passing along the arguments to `initialize`.
+
+Returns `self`.
+
+***
+
+    Thread::start *<args> <block>
+    Thread::fork *<args> <block>
+
+Allocates a new Thread object and invokes the default implementation of `Thread#initialize` on it, passing along the arguments and block.
+
+Returns newly created Thread.
+
+# Thread actions API
+
+***
+
+    Thread#priority
+    Thread#priority= <priority>
+
+The priority attribute is an integer defaulting to 0. Higher values mean Ruby will try to give the thread more time, lower values mean less time. Ruby tries to multiply the time allocate by `2^<priority>`.
+
+When accessed, returns the thread's priority.
+
+When assigned, sets the thread's priority to `<priority>`, although the set value may be bounded to a Ruby-defined minimum or maximum value. Returns the (possibly bounded) value assigned.
+
+***
+
+    Thread#abort_on_exception
+    Thread#abort_on_exception= <value>
+
+The abort_on_exception attribute is either `true` or `false`. If a thread terminates with a raised exception, and the thread is not the main thread, then if the thread's abort_on_exception attribute is `true`, the exception will immediately be raised on the main thread. 
+
+When accessed, returns the thread's abort_on_exception attribute.
+
+When assigned, sets the thread's abort_on_exception attribute based on the truthiness or falsiness of `<value>` and returns `<value>`.
+
+***
+
+    Thread::abort_on_exception
+    Thread::abort_on_exception= <value>
+
+Similar to `Thread#abort_on_exception` but is a single VM-wide attribute that applies to all Threads. The abort on exception behaviour at thread termination is enabled if either the VM-wide `Thread::abort_on_exception` or the thread-specific `Thread#abort_on_exception` is true.
+
+***
+
+    Thread::stop
+
+Designed to be used when the thread wants to halt execution until another thread decides to wake it up. This is considered a deadlocking sleep by the Ruby VM.
+
+Raises an exception if the current thread is the only living thread.
+
+Goes to sleep permanently.
+
+Returns nil.
+
+***
+
+    Kernel::sleep [ <time> ]
+    private Kernel#sleep [ <time> ]
+
+Designed to be used when the thread wants to halt execution, temporarily or permanently, for some reason other than purely waiting for another thread to wake it up. Other threads can still wake it up, but this is not considered a deadlocking sleep by the Ruby VM.
+
+`<time>` is a numeric (not necessarily integral) value specifying number of seconds to sleep for. If `<time>` is not provided, it's treated as forever.
+
+Goes to sleep for the time specified.
+
+Returns an integer specifying the actual number of seconds slept.
+
+***
+
+    Thread::pass
+
+Immediately yields control to another thread, if possible.
+
+Returns `nil`.
+
+***
+
+    Thread#join [ <time> ]
+
+Joins to a thread, i.e. the currently running thread will waits for the `self` Thread of this method invocation to complete execution (if it has not done so already). If `<time>` is provided, it is the number (not necessarily integral) of seconds to wait for the thread to complete, otherwise it waits forever.
+
+If `<time>` expired before the thread completed, returns `nil`. If the thread completed with a raised exception, raises that exception. Otherwise, returns `self`.
+
+***
+
+    Thread#value
+
+Similar to `Thread#join`, with no time limit, with the difference that if the thread completes without raising an exception, this method returns the returned value of the thread's program's statement block.
+
+***
+
+   Thread#raise [ <template> ], [ <argument> ], [ <backtrace> ]
+
+
+
+Returns `nil`.
+
+
+Method	Thread	wakeup		rb_thread_wakeup
+Method	Thread	run		rb_thread_run
+Method	Thread	kill		rb_thread_kill
+Method	Thread	terminate		rb_thread_kill
+Method	Thread	exit		rb_thread_kill
+Singleton method	Thread	kill		rb_thread_s_kill
+Singleton method	Thread	exit		rb_thread_exit
+
+# Thread query API
+
+Singleton method	Thread	main		rb_thread_s_main
+Singleton method	Thread	current		thread_s_current
+Singleton method	Thread	list		rb_thread_list
+Method	Thread	status		rb_thread_status
+Method	Thread	alive?		rb_thread_alive_p
+Method	Thread	stop?		rb_thread_stop_p
+Method	Thread	backtrace		rb_thread_backtrace_m
+
+# ThreadGroup API
+
+Method	Thread	group		rb_thread_group
+Singleton method	ThreadGroup	#alloc		thgroup_s_alloc
+Method	ThreadGroup	list		thgroup_list
+Method	ThreadGroup	enclose		thgroup_enclose
+Method	ThreadGroup	enclosed?		thgroup_enclosed_p
+Method	ThreadGroup	add		thgroup_add
+Constant	ThreadGroup	Default		vm's default thread group
+
