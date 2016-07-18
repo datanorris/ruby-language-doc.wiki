@@ -46,6 +46,8 @@ This slightly coarse-grained approach can mean that multi-threaded Ruby code is 
 
 ## Thread yield
 
+The only mechanism in MRI Ruby whereby one thread can pause running and another thread resume running, is when the current thread *yields control*. Ruby guarantees that if at least one other thread is available to execute when the current thread yields control, then one of the other available threads will resume, however it is undefined which of the other available threads will resume executing.
+ 
 Threads will yield control to another thread:
 - At interrupt points, if the thread's timeslice has expired. The timeslice is calculated based on the thread's priority setting.
 - If instructed to do so by application code (e.g. by the `Thread.pass` method)
@@ -263,38 +265,125 @@ Similar to `Thread#join`, with no time limit, with the difference that if the th
 
 ***
 
-   Thread#raise [ <template> ], [ <argument> ], [ <backtrace> ]
+    Thread#raise [ <template> ], [ <argument> ], [ <backtrace> ]
 
+While there is an outstanding exception raise or kill instruction on `self`, or `self` is not currently processing interrupts as a result of a pending `NoMemoryError` or `SystemStackError`, yields control to another thread and retries.
 
+If `self` has not yet completed executing, creates an exception object as described in [[Exceptions and Throw]] and passes it to `self` for raising at `self`'s next interrupt point.
 
 Returns `nil`.
 
+***
 
-Method	Thread	wakeup		rb_thread_wakeup
-Method	Thread	run		rb_thread_run
-Method	Thread	kill		rb_thread_kill
-Method	Thread	terminate		rb_thread_kill
-Method	Thread	exit		rb_thread_kill
-Singleton method	Thread	kill		rb_thread_s_kill
-Singleton method	Thread	exit		rb_thread_exit
+    Thread#wakeup
+
+If `self` has completed executing, raises an error.
+
+Wakes up `self`.
+
+Returns `self`.
+
+***
+
+    Thread#run
+
+Same as `Thread#wakeup` except, if `self` has not yet completed executing, yields control to another thread.
+
+***
+
+    Thread#kill
+    Thread#terminate
+    Thread#exit
+
+If `self` is the main thread (whether currently running or not), executes the default implementation of `Kernel.exit()` (which raises a SystemExit exception).
+
+If `self` has already completed executing, or has a kill instruction pending, does nothing. Otherwise, sends a kill instruction to `self`.
+
+Returns `self`.
+
+***
+
+    Thread::kill <thread>
+
+Same as default implementation of `<thread>.kill`.
+
+***
+
+    Thread::exit
+
+Same as default implementation of `Thread.current.kill`.
 
 # Thread query API
 
-Singleton method	Thread	main		rb_thread_s_main
-Singleton method	Thread	current		thread_s_current
-Singleton method	Thread	list		rb_thread_list
-Method	Thread	status		rb_thread_status
-Method	Thread	alive?		rb_thread_alive_p
-Method	Thread	stop?		rb_thread_stop_p
-Method	Thread	backtrace		rb_thread_backtrace_m
+***
+
+    Thread::main
+
+rb_thread_s_main
+
+***
+
+    Thread::current
+
+thread_s_current
+
+***
+
+    Thread::list
+
+rb_thread_list
+
+***
+
+    Thread#status
+
+rb_thread_status
+
+***
+
+    Thread#alive?
+
+rb_thread_alive_p
+
+***
+
+    Thread#stop?
+
+rb_thread_stop_p
+
+***
+
+    Thread#backtrace
+
+rb_thread_backtrace_m
 
 # ThreadGroup API
 
-Method	Thread	group		rb_thread_group
+***
+
 Singleton method	ThreadGroup	#alloc		thgroup_s_alloc
-Method	ThreadGroup	list		thgroup_list
-Method	ThreadGroup	enclose		thgroup_enclose
-Method	ThreadGroup	enclosed?		thgroup_enclosed_p
-Method	ThreadGroup	add		thgroup_add
+
+***
+
+Method	Thread	group		rb_thread_group
+
+***
+
 Constant	ThreadGroup	Default		vm's default thread group
+
+***
+
+Method	ThreadGroup	add		thgroup_add
+
+***
+
+Method	ThreadGroup	list		thgroup_list
+
+***
+
+Method	ThreadGroup	enclose		thgroup_enclose
+
+***
+
+Method	ThreadGroup	enclosed?		thgroup_enclosed_p
 
