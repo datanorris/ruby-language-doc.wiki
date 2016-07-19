@@ -386,17 +386,23 @@ Raises an exception if either `self` or `<thread>`'s current ThreadGroup is encl
 
 Changes `<thread>`'s ThreadGroup to `self` and returns `self`.
 
-
-
-***
-
-Method	ThreadGroup	list		thgroup_list
+If `<thread>` has not yet been fully initialized by the default implementation of `Thread#initialize`, returns `nil`.
 
 ***
 
-Method	ThreadGroup	enclose		thgroup_enclose
+    ThreadGroup#list
+
+Creates and returns an Array containing all the living Thread objects whose ThreadGroup is `self`.
 
 ***
 
-Method	ThreadGroup	enclosed?		thgroup_enclosed_p
+    ThreadGroup#enclose
+
+Sets `self` to be enclosed. Returns `self`.
+
+***
+
+    ThreadGroup#enclosed?
+
+Returns `true` if `self` is enclosed, otherwise returns `false`.
 
