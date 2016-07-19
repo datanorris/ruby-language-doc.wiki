@@ -319,61 +319,74 @@ Same as default implementation of `Thread.current.kill`.
 
     Thread::main
 
-rb_thread_s_main
+Returns the Thread object for the main thread.
 
 ***
 
     Thread::current
 
-thread_s_current
+Returns the Thread object for the currently running thread.
 
 ***
 
     Thread::list
 
-rb_thread_list
+Creates and returns an Array containing all currently living Thread objects. A currently living thread is one that has begun executing or is ready to begin executing, and has not yet completed executing.
 
 ***
 
     Thread#status
 
-rb_thread_status
+Returns a string describing `self`'s status:
+- `'run'` if `self` is running or available to run
+- `'sleep'` if `self` is in a blocking call
+- `'aborting'` if `self` has a kill instruction pending, but has not yet begun kill processing
+- `nil` if `self` has completed with a thrown exception
+- `false` if `self` has completed otherwise
 
 ***
 
     Thread#alive?
 
-rb_thread_alive_p
+Returns `true` if `self` has not yet completed executing, otherwise returns `false`.
 
 ***
 
     Thread#stop?
 
-rb_thread_stop_p
+Returns `true` if `self` has completed executing or is in a blocking call, otherwise returns `false`.
 
 ***
 
     Thread#backtrace
 
-rb_thread_backtrace_m
+Constructs and returns a backtrace of `self`, an Array of Strings describing the current execution stack of `self`.
 
 # ThreadGroup API
 
 ***
 
-Singleton method	ThreadGroup	#alloc		thgroup_s_alloc
+    Thread#group
+
+Returns the ThreadGroup that `self` belongs to.
+
+If `self` has not yet been fully initialized by the default implementation of `Thread#initialize`, returns `nil`.
 
 ***
 
-Method	Thread	group		rb_thread_group
+    constant ThreadGroup::Default
+
+The Ruby VM's default thread group, which the main thread belongs to at the beginning of execution.
 
 ***
 
-Constant	ThreadGroup	Default		vm's default thread group
+    ThreadGroup#add <thread>
 
-***
+Raises an exception if either `self` or `<thread>`'s current ThreadGroup is enclosed.
 
-Method	ThreadGroup	add		thgroup_add
+Changes `<thread>`'s ThreadGroup to `self` and returns `self`.
+
+
 
 ***
 
