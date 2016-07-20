@@ -406,3 +406,22 @@ Sets `self` to be enclosed. Returns `self`.
 
 Returns `true` if `self` is enclosed, otherwise returns `false`.
 
+# Fiber API
+
+***
+
+    Fiber#initialize <block>
+
+Creates and returns a new fiber whose program will be the given `<block>`. Does not begin executing the new fiber.
+
+***
+
+Singleton method	Fiber	yield		rb_fiber_s_yield
+Method	Fiber	resume		rb_fiber_m_resume
+Method	Fiber	transfer		rb_fiber_m_transfer
+Singleton method	Fiber	current		rb_fiber_s_current
+Method	Fiber	alive?		rb_fiber_alive_p
+Method	Thread	[]		rb_thread_aref
+Method	Thread	[]=		rb_thread_aset
+Method	Thread	key?		rb_thread_key_p
+Method	Thread	keys		rb_thread_keys
