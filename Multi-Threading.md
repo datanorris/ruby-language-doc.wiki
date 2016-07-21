@@ -105,9 +105,20 @@ Similar to threads, a fiber has a *program* which it begins executing when the f
 
 For non-root fibers, their block or Proc runs in a slightly altered execution context, similar to how non-main threads are run. For the purposes of the new fiber it is allocated a new special variables region in its local variable context, but the closure on the other local variables is preserved.
 
-When a fiber other than the root fiber completes normally, it will yield to either its calling fiber (if it exists) or the root fiber, passing 1 argument which is the value of the fiber's program's statement block. If the fiber completes with an exception, it will yield the same way but immediately raise the exception on the yielded-to fiber.
+When a fiber other than the root fiber completes normally, it will yield to either its calling fiber (if it exists) or the root fiber, passing 1 argument which is the value of the fiber's program's statement block.
+
+Some exceptional conditions can occur on non-root-fiber completion:
+- If a calling fiber exists but has terminated, raises a "fiber dead" error on the root fiber.
+- If the completing fiber completes with an exception, it will immediately raise an exception on the fiber it yields to.
+- If both of these exceptional conditions occur at once, it will raise a "fiber dead" error on the root fiber, then it will raise the completion exception at the thread's next interrupt point.
 
 When the root fiber completes (either normally or by throwing an exception), the thread completes.
+
+## Protect zones
+
+Ruby core and extension libraries can invoke Ruby API functions in a new *protect zone* which covers all executing code within that fiber until the function returns. Protect zones appear to be designed to isolate Ruby functions from other C code and restrict them from altering the normal flow of execution outside their protect zone - specifically, you can't raise an exception outside a protect zone or switch to a fiber created in a different protext zone.
+
+In Ruby core, the main important use of protect zones is on finalizers - each finalizer invocation runs in its own protect zone, so you can't switch between fibers created in and out of finalizers or in different finalizers.
 
 ## Fiber-local storage
 
@@ -416,8 +427,37 @@ Creates and returns a new fiber whose program will be the given `<block>`. Does 
 
 ***
 
-Singleton method	Fiber	yield		rb_fiber_s_yield
-Method	Fiber	resume		rb_fiber_m_resume
+    Fiber#resume *<args>
+
+Switches to the `self` fiber to execute as a subroutine.
+
+If `self` is the root fiber or it has a calling fiber (i.e. it has been previously `resume`'d without yet `yield`ing), raises an error.
+
+If attempting to switch to a fiber on a different thread, raises an error.
+If attempting to switch to a fiber created in a different *protect zone*, raises an error.
+If attempting to switch to a fiber which has completed executing, raises an error.
+
+Sets the calling fiber property of `self` to the currently running fiber.
+
+Switches the currently running fiber to `self`. If `self` has not begun executing yet, invokes its program with `<args>` as the parameters. Otherwise, returns `<args>` from the `yield`, `resume` or `transfer` method that caused `self` to stop executing, with `<args>` adjusted as follows:
+- if `<args>` is more than one argument, wraps it in an array
+- if `<args>` is not provided, uses `nil`
+
+Returns the arguments passed when the currently running fiber resumes execution via `resume`, `yield`, `transfer`. 
+
+***
+
+    Fiber::yield *<args>
+
+Returns to the calling fiber from a `Fiber#resume` call.
+
+Similar to `Fiber#resume` except:
+- If the currently running fiber is the root fiber, raises an error
+- The switched-to fiber will be the calling fiber of the currently running fiber, if it exists, otherwise the root fiber
+- The calling fiber property of the currently running fiber is cleared
+- The calling fiber property of the switched-to fiber is not altered
+- No error is raised if the switched-to fiber is the root fiber or has a calling fiber
+
 Method	Fiber	transfer		rb_fiber_m_transfer
 Singleton method	Fiber	current		rb_fiber_s_current
 Method	Fiber	alive?		rb_fiber_alive_p
