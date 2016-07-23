@@ -90,7 +90,7 @@ Therefore, irregular termination can easily be cancelled by catching the SystemE
 
 A Ruby application may also cause irregular termination using the `Kernel#exit!` method, which terminates the Ruby process immediately with no termination processing at all.
 
-# Tracing
+# Execution tracing
 
 Ruby allows you to register Ruby blocks to be invoked at certain code points, in order to trace the execution of Ruby code. Tracing blocks can be registered for the whole VM or for a specific thread.
 
@@ -122,3 +122,24 @@ Registered blocks are invoked in the following order:
 - In reverse of the order that they were registered
 
 While a trace block invocation is in progress, tracing is suspended on that thread.
+
+# Execution tracing API
+
+***
+
+    Kernel::set_trace_func
+    private Kernel#set_trace_func
+
+set_trace_func
+
+***
+
+    Thread#set_trace_func
+
+thread_set_trace_func_m
+
+***
+
+    Thread#add_trace_func
+
+thread_add_trace_func_m
