@@ -115,9 +115,12 @@ When the root fiber completes (either normally or by throwing an exception), the
 
 ## Protect zones
 
-Ruby core and extension libraries can invoke Ruby API functions in a new *protect zone* which covers all executing code within that fiber until the function returns. Protect zones appear to be designed to isolate Ruby functions from other C code and restrict them from altering the normal flow of execution outside their protect zone - specifically, you can't raise an exception outside a protect zone or switch to a fiber created in a different protext zone.
+Ruby core and extension libraries can invoke Ruby API functions in a new *protect zone* which covers all executing code within that fiber until the function returns. Protect zones appear to be designed to isolate Ruby functions from other C code and restrict them from altering the normal flow of execution outside their protect zone - specifically:
+- An exception can't propagate outside its protect zone
+- You can't switch to a fiber created in a different protect zone
+- You can't call a continuation created in a different protect zone
 
-In Ruby core, the main important use of protect zones is on finalizers - each finalizer invocation runs in its own protect zone, so you can't switch between fibers created in and out of finalizers or in different finalizers.
+In Ruby core, the main important use of protect zones is on finalizers - each finalizer invocation runs in its own protect zone, so you can't switch between fibers or call continuations created in and out of finalizers or in different finalizers.
 
 ## Fiber-local storage
 
@@ -504,3 +507,36 @@ Returns `true` if the fiber currently running in `self` contains a non-nil value
     Thread#keys
 
 Creates and returns an Array of all the keys, in Symbol form, in fiber-local storage for the fiber currently running in `self`, where the key has a non-nil value associated.
+
+# Continuation API
+
+You must `require 'continuation'` to use this API.
+ 
+***
+
+    undef Continuation#<alloc>
+    undef Continuation#new
+
+You may only create a Continuation object via `Kernel#callcc`.
+
+***
+
+    Kernel::callcc <block>
+    private Kernel#callcc <block>
+
+Creates a Continuation object containing a snapshot of the execution context at the point within the `callcc` method call. Invokes `<block>` with a single argument of the new Continuation object, then return the value of `<block>`.
+
+If the continuation object is called, its execution state will be restored, and the restored `callcc` invocation will return with a value as per the arguments provided when the continuation was called.
+
+***
+
+    Continuation#call *<args>
+    Continuation#[] *<args>
+
+If attempting to call a continuation created in a different fiber, raises an error.
+If attempting to call a continuation created in a different *protect zone*, raises an error.
+
+Restores `self`'s execution context and returns a value from the restored `callcc` invocation as per `<args>`:
+- If no arguments provided, returns `nil`
+- If 1 argument provided, returns that argument
+- Otherwise, returns an Array containing all arguments
