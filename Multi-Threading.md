@@ -108,9 +108,8 @@ For non-root fibers, their block or Proc runs in a slightly altered execution co
 When a fiber other than the root fiber completes normally, it will yield to either its calling fiber (if it exists) or the root fiber, passing 1 argument which is the value of the fiber's program's statement block.
 
 Some exceptional conditions can occur on non-root-fiber completion:
-- If a calling fiber exists but has terminated, raises a "fiber dead" error on the root fiber.
-- If the completing fiber completes with an exception, it will immediately raise an exception on the fiber it yields to.
-- If both of these exceptional conditions occur at once, it will raise a "fiber dead" error on the root fiber, then it will raise the completion exception at the thread's next interrupt point.
+- If a calling fiber exists but has terminated, raises a "fiber dead" error on the root fiber
+- Otherwise, if the completing fiber completes with an exception, it will immediately raise an exception on the fiber it yields to
 
 When the root fiber completes (either normally or by throwing an exception), the thread completes.
 
@@ -452,16 +451,56 @@ Returns the arguments passed when the currently running fiber resumes execution 
 Returns to the calling fiber from a `Fiber#resume` call.
 
 Similar to `Fiber#resume` except:
+- No error is raised if the switched-to fiber is the root fiber or has a calling fiber
 - If the currently running fiber is the root fiber, raises an error
 - The switched-to fiber will be the calling fiber of the currently running fiber, if it exists, otherwise the root fiber
 - The calling fiber property of the currently running fiber is cleared
 - The calling fiber property of the switched-to fiber is not altered
-- No error is raised if the switched-to fiber is the root fiber or has a calling fiber
 
-Method	Fiber	transfer		rb_fiber_m_transfer
-Singleton method	Fiber	current		rb_fiber_s_current
-Method	Fiber	alive?		rb_fiber_alive_p
-Method	Thread	[]		rb_thread_aref
-Method	Thread	[]=		rb_thread_aset
-Method	Thread	key?		rb_thread_key_p
-Method	Thread	keys		rb_thread_keys
+***
+
+    Fiber#transfer *<args>
+
+Switches to the `self` fiber to execute as a coroutine. You must `require 'fiber'` to use this method.
+
+Similar to `Fiber#resume` except:
+- No error is raised if the switched-to fiber is the root fiber or has a calling fiber
+- The calling fiber property of the switched-to fiber is not altered
+
+***
+
+    Fiber::current
+
+Returns the currently running fiber. You must `require 'fiber'` to use this method.
+
+***
+
+    Fiber#alive?
+
+Returns `false` if `self` has completed execution, otherwise `true`. You must `require 'fiber'` to use this method.
+
+***
+
+    Thread#[]= <key>, <value>
+
+Sets the value of `<key>`, specified equivalently as a String or Symbol, to be `<value>` in fiber-local storage for the fiber currently running in `self`.
+
+Returns the value stored.
+
+***
+
+    Thread#[] <key>
+
+Returns the last value for `<key>`, specified equivalently as a String or Symbol, that was stored in fiber-local storage for the fiber currently running in `self`. Returns `nil` if none exists.
+
+***
+
+    Thread#key? <key>
+
+Returns `true` if the fiber currently running in `self` contains a non-nil value for `<key>` in its fiber-local storage, otherwise returns `false`.
+
+***
+
+    Thread#keys
+
+Creates and returns an Array of all the keys, in Symbol form, in fiber-local storage for the fiber currently running in `self`, where the key has a non-nil value associated.
