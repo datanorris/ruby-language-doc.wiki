@@ -185,12 +185,12 @@ Ruby provides another exception-style mechanism via `Kernel#throw` and `Kernel#c
 
 Throw/catch is like using an exception as a kind of powerful "goto" statement, similar to "setjmp"/"longjmp" OS system calls with the `ensure` clause capability added. It works as follows:
  - You call `Kernel#catch`, which is analogous to a "goto" label or "setjmp" call, with an optional "tag" parameter
- - The catch "tag" is an arbitrary object that labels the catch invocation. If you don't specify one, `catch` will create one by allocating an empty `Object` instance (via its allocator function)
+ - The catch "tag" is an arbitrary object that labels the catch invocation. If you don't specify one, `catch` will create one by allocating an empty `Object` instance (via its allocator function).
  - You must pass a block to the `catch` method, which it will invoke with the tag as a parameter
  - During the execution of the block, or of any code recursively called from within the block, you may call `Kernel#throw` on the tag, which will act like an exception that is raised to be caught by the `catch` method
  - You may pass a value to the `throw` method, which will be returned by the `catch` method. If the `catch` method returns normally (without catching a throw), it will return `nil`
 
-`throw`-style exceptions can't be caught by `rescue` clauses, however they will cause `ensure` clauses to be invoked in the normal way. The tag specified in `throw` must be the exact same object as the tag labelling the corresponding `catch`. If you attempt to `throw` on a tag which has no corresponding `catch` in the stack, `throw` will raise a (normal) exception.
+`throw`-style exceptions can't be caught by `rescue` clauses, however they will cause `ensure` clauses to be invoked in the normal way. The tag specified in `throw` must be the exact same object as the tag labelling the corresponding `catch` - probably the neatest thing to do is to use Symbols as tags. If you attempt to `throw` on a tag which has no corresponding `catch` in the stack, `throw` will raise a (normal) exception.
 
 # Exception API
 
