@@ -183,7 +183,7 @@ Fatal exceptions therefore typically result eventually in program termination, a
 
 Ruby provides another exception-style mechanism via `Kernel#throw` and `Kernel#catch`. These are roughly analagous to `raise` methods and the `rescue` expression.
 
-Throw/catch is used as a kind of powerful "goto" statement, very similar to "setjmp"/"longjmp" OS system calls. It works as follows:
+Throw/catch is like using an exception as a kind of powerful "goto" statement, similar to "setjmp"/"longjmp" OS system calls with the `ensure` clause capability added. It works as follows:
  - You call `Kernel#catch`, which is analogous to a "goto" label or "setjmp" call, with an optional "tag" parameter
  - The catch "tag" is an arbitrary object that labels the catch invocation. If you don't specify one, `catch` will create one by allocating an empty `Object` instance (via its allocator function)
  - You must pass a block to the `catch` method, which it will invoke with the tag as a parameter
@@ -323,3 +323,23 @@ These methods create and raise an exception, as described above in Raising Excep
     private Kernel#warn <string>
 
 Writes `<string>` to standard error unless warnings have been disabled (warning level 0). Returns `nil`.
+
+# Throw/Catch API
+
+***
+
+    Kernel::catch [ <tag> ] <block>
+    private Kernel#catch [ <tag> ] <block>
+
+If `<tag>` is provided, it is used as the tag for the catch method, otherwise a new Object will be allocated to be used as the tag. Invokes `<block>` with the tag as an argument.
+
+If `<block>` completed normally, returns its value. If the `catch` method caught its thrown tag, returns a value as per the arguments to `Kernel#throw` when its tag was thrown.
+
+***
+
+    Kernel::throw <tag>, [ <value> ]
+    private Kernel#throw <tag>, [ <value> ]
+
+If no `Kernel#catch` invocation is present on the stack corresponding to the given `<tag>`, raises an error.
+
+Throws the tag as a quasi-exception to be caught by the corresponding `catch` invocation. If `<value>` is provided, the corresponding `<catch>` invocation will return it, otherwise it will return `nil`.
