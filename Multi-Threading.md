@@ -540,3 +540,53 @@ Restores `self`'s execution context and returns a value from the restored `callc
 - If no arguments provided, returns `nil`
 - If 1 argument provided, returns that argument
 - Otherwise, returns an Array containing all arguments
+
+# Mutex API
+
+***
+
+    Mutex#initialize
+
+Returns `self`.
+
+***
+
+    Mutex#lock
+
+Raises an error if `self` is already locked by the current thread.
+
+Blocks until a lock on `self` is successfully acquired, and returns `self`.
+
+***
+
+    Mutex#unlock
+
+Raises an error if `self` is not locked, or has been locked by a thread other than the current thread.
+
+Returns `self`.
+
+***
+
+    Mutex#locked?
+
+Returns `true` if `self` is locked, otherwise returns `false`.
+
+***
+
+    Mutex#try_lock
+
+If `self` is currently locked, returns `false`. Otherwise, locks `self` and returns `true`.
+
+***
+
+    Mutex#sleep [ <time> ]
+
+Used to release a mutex for a specified period of time, or until the thread is woken up.
+
+Raises an error if `self` is not locked, or has been locked by a thread other than the current thread.
+
+`<time>` is a numeric (not necessarily integral) value specifying number of seconds to sleep for. If `<time>` is not provided or is `nil`, it's treated as forever.
+
+Releases `self`, enters a deadlocking sleep for the specified time, then reacquires `self` (blocking if necessary). The reacquire takes place in an `ensure` clause - if an exception is raised while sleeping, the reacquire will still happen and then the exception will be propagated.
+
+Returns an integer specifying the actual number of seconds passed in this method call.
