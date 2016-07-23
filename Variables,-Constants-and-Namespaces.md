@@ -90,6 +90,7 @@ You can "trace" changes to global variables by using the `trace_var` method, pro
 While a global variable's trace callbacks are in the process of being executed:
 - If the global variable is changed again, trace callbacks are not reinvoked
 - If any trace callbacks on the global variable are added or removed, this is deferred until all callbacks have been invoked in the current trace cycle
+- If a trace callback completes with a raised exception, no further trace callbacks will be invoked and the exception will be propagated out of the global variable assignment that triggered the trace
 
 If you create a trace on a global variable that doesn't exist, it will be created with value `nil`.
 
