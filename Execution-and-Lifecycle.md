@@ -15,7 +15,7 @@ Ruby has 2 mechanisms for invoking finalizers:
 The garbage collector frees objects as follows:
 - An object is deemed to be dead when it is no longer possible for any code to access the object. This includes finalizer code - if a registered finalizer block can access the object it is intended to finalize, e.g. through its closure on local variables, then the garbage collector will never free it
 - The garbage collector may choose to free dead objects when it is invoked
-- If the garbage collector chooses to free an object, then the object's finalizers will invoked as follows:
+- If the garbage collector chooses to free an object, then the object's finalizers will be invoked as follows:
  - Any one Ruby thread will be selected to finalize the object, and it will run the object's finalizers in the order in which they were registered
  - Objects will be freed from memory before their associated finalizers are invoked
  - It is undefined whether the thread invoking the finalizer is holding any Mutex locks - if the finalizer locks Mutexes, it must be careful of deadlocking possibilities and similar issues e.g. that the thread it is running in does not already hold a lock it is attempting to acquire
@@ -122,6 +122,90 @@ Registered blocks are invoked in the following order:
 - In reverse of the order that they were registered
 
 While a trace block invocation is in progress, tracing is suspended on that thread.
+
+# Execution lifecycle API
+
+***
+
+    module GC
+    module ObjectSpace
+
+These two modules are defined by this API, and may be included in other modules and classes.
+
+***
+
+    GC::start
+    GC#garbage_collect
+    ObjectSpace::garbage_collect
+    private ObjectSpace#garbage_collect
+
+Initiates a garbage collection cycle.
+
+Returns `nil`.
+
+***
+
+    ObjectSpace::each_object [ <module> ] [ { <block> } ]
+    private ObjectSpace#each_object [ <module> ] [ { <block> } ]
+
+Iterates through the list of live objects in Ruby and invokes `<block>` once for each object, with the object as an argument. If `<module>` is specified, only invokes `<block>` for objects which are an instance of that module or class (or its subclasses).
+
+Does not see objects which are:
+- Immediate type values
+- Freed or in the process of freeing (e.g. currently being or scheduled to be finalized)
+- Singleton classes
+- Internal "hidden" objects created by core/extension libraries
+
+If no `<block>` is provided, wraps the method invocation in an Enumerator object and returns it. Otherwise, runs the `<block>` as described and returns the number of objects found.
+
+***
+
+    ObjectSpace::define_finalizer <object>, <proc>
+    ObjectSpace::define_finalizer <object> { <block> }
+    private ObjectSpace#define_finalizer <object>, <proc>
+    private ObjectSpace#define_finalizer <object> { <block> }
+
+Registers a finalizer on `<object>` which is the provided `<block>` or `<proc>`.
+
+If `<proc>` is provided and it does not `respond_to?` the `call` method, raises an error.
+If `<object>` is an immediate type value, raises an error.
+
+Adds the `<proc>` or `<block>` to the list of `<object>`'s finalizers, and returns a new Array containing the current safe level followed by the `<proc>` or `<block>` (converted to a Proc).
+
+***
+
+    ObjectSpace::undefine_finalizer <object>
+    private ObjectSpace#undefine_finalizer <object>
+
+Removes all finalizers from `<object>` and returns `<object>`.
+
+***
+
+    BasicObject#__id__
+    Kernel#object_id
+
+Returns a integer *object id* representing `self`, either a Fixnum or Bignum.
+
+If `self` is freed, any finalizers that are called are guaranteed to be invoked with an identically valued *object id* as is returned from this method.
+
+All currently active immediate and object type values have distinct object ids, although an object id may be reused over time if its associated value is freed.
+
+***
+
+    ObjectSpace::_id2ref <object_id>
+    private ObjectSpace#_id2ref <object_id>
+
+Raises an error if `<object_id>`:
+- is not a valid *object id*
+- is associated with an object which has been freed or is in the process of freeing (e.g. currently being or scheduled to be finalized)
+
+Returns the object whose *object id* is `<object_id>`.
+
+***
+
+Module method	Kernel	at_exit		rb_f_at_exit
+
+
 
 # Execution tracing API
 
