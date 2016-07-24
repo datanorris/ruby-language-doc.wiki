@@ -127,19 +127,23 @@ While a trace block invocation is in progress, tracing is suspended on that thre
 
 ***
 
-    Kernel::set_trace_func
-    private Kernel#set_trace_func
+    Kernel::set_trace_func <tracer>
+    private Kernel#set_trace_func <tracer>
 
-set_trace_func
+Removes all VM-level trace blocks.
 
-***
-
-    Thread#set_trace_func
-
-thread_set_trace_func_m
+If `<tracer>` is `nil`, returns `nil`. If `<tracer>` is a Proc, sets `<tracer>` to be a VM-level trace block and returns `<tracer>`. Otherwise, raises an error.
 
 ***
 
-    Thread#add_trace_func
+    Thread#set_trace_func <tracer>
 
-thread_add_trace_func_m
+Removes all thread-level trace blocks from `self`.
+
+If `<tracer>` is `nil`, returns `nil`. If `<tracer>` is a Proc, sets `<tracer>` to be a thread-level trace block on `self` and returns `<tracer>`. Otherwise, raises an error.
+
+***
+
+    Thread#add_trace_func <tracer>
+
+If `<tracer>` is `nil`, returns `nil`. If `<tracer>` is a Proc, adds `<tracer>` to be a thread-level trace block on `self` and returns `<tracer>`. Otherwise, raises an error.
