@@ -55,7 +55,7 @@ The Ruby VM will initiate termination processing when the root fiber of the main
  - First those procs defined in a "wrap=true" load context, then the remaining
  - In reverse of the order in which they were registered
  - Additional exit handler procs may be registered during these executions
-- Disable all tracing and coverage
+- Disable all execution tracing
 - Disable thread creation
 - Unlock all mutexes held by the main thread
 - Send a kill signal to all Ruby threads other than the main thread
@@ -203,9 +203,10 @@ Returns the object whose *object id* is `<object_id>`.
 
 ***
 
-Module method	Kernel	at_exit		rb_f_at_exit
+    Kernel::at_exit { <block> }
+    private Kernel#at_exit { <block> }
 
-
+Registers the block to be invoked at Ruby VM termination. Returns `<block>` converted to a Proc.
 
 # Execution tracing API
 
